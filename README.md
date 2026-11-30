@@ -33,9 +33,8 @@ Merge tool, regardless of what any individual phone called its site.
 |---|---|---|
 | 0–4 | Scaffold/PWA, capture, export, merge | ✅ |
 | v2 | Reworked to systems (categories) + multi-photo observations | ✅ |
-| — | Deployed to Cloudflare Pages | ✅ |
+| — | Deployed to GitHub Pages (moved from Cloudflare) | ✅ |
 | — | `index.xlsx` rebuilt: one tab per system, photos embedded | ✅ |
-| — | Email-to-lead (Brevo) — Export screen sends a bundle straight to the lead's inbox | ✅ |
 | 5 | Polish: contact sheets, OCR assist, reminders | ⏳ |
 
 Not yet done: testing on physical iPhone + Android (camera capture, HEIC
@@ -70,9 +69,7 @@ In dev, `window.sc` exposes `seed()` / `wipe()` / the Dexie handle for quick tes
 ## How it works
 
 - **All data is local.** Photos + metadata live in IndexedDB on each device. The
-  static host only ever serves the app code — the one exception is "Email to
-  lead," which routes a bundle through a Cloudflare Function to your email
-  provider and isn't stored anywhere in between (see DEPLOY.md).
+  static host only ever serves the app code.
 - **Client-generated UUIDs** everywhere, so bundles from different devices never
   collide. Consolidation groups by *normalized system/observation name*, not by id.
 - **Working copies.** Captured photos are downscaled to a ~2400 px JPEG (nameplate
@@ -80,13 +77,13 @@ In dev, `window.sc` exposes `seed()` / `wipe()` / the Dexie handle for quick tes
 
 ## Deploy
 
-Live at **https://site-collect.pages.dev** (Cloudflare Pages). Run `npm run deploy`
-to ship a new build. See [`DEPLOY.md`](DEPLOY.md) for CI auto-deploy setup.
+Live at **https://ucrew-uofu.github.io/Site-Data-Collection/** (GitHub Pages).
+Pushing to `main` deploys automatically. See [`DEPLOY.md`](DEPLOY.md).
 
 ## Optional equipment location
 
 Location is stored locally with the observation and travels in each exported
-`.sitecollect.zip`, including bundles sent by email. The merged `index.xlsx`
+`.sitecollect.zip`. The merged `index.xlsx`
 contains an Equipment sheet with a Location column and a Location row beside
 the photos on each system sheet. Blank values remain blank. With a location,
 photo folders and filenames include it. No database reset is needed.

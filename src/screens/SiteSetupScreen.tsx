@@ -217,7 +217,6 @@ function SiteInfoSheet({
     address: string
     notes: string
     assessmentDate: string | null
-    leadEmail: string
   }
   onClose: () => void
 }) {
@@ -226,7 +225,6 @@ function SiteInfoSheet({
   const [address, setAddress] = useState(site.address)
   const [notes, setNotes] = useState(site.notes)
   const [date, setDate] = useState(site.assessmentDate ?? '')
-  const [leadEmail, setLeadEmail] = useState(site.leadEmail ?? '')
   const [busy, setBusy] = useState(false)
 
   const save = async () => {
@@ -238,7 +236,6 @@ function SiteInfoSheet({
         address,
         notes,
         assessmentDate: date || null,
-        leadEmail: leadEmail.trim(),
       })
       onClose()
     } finally {
@@ -266,14 +263,6 @@ function SiteInfoSheet({
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-        />
-        <TextField
-          label="Lead email"
-          type="email"
-          hint="Where “Email to lead” sends bundles from this device."
-          placeholder="lead@example.com"
-          value={leadEmail}
-          onChange={(e) => setLeadEmail(e.target.value)}
         />
         <TextArea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>

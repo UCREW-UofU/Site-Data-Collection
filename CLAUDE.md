@@ -2,7 +2,7 @@
 
 Offline PWA for tagging equipment photos on energy-assessment site visits, so a
 5-person team's photos come back sorted by system. See `README.md` for the
-phase status, `DEPLOY.md` for hosting/email-provider setup, and
+phase status, `DEPLOY.md` for GitHub Pages hosting, and
 `C:\Users\cmccord\.claude\plans\i-would-like-to-unified-rossum.md` for the
 original plan (some of it is now superseded — this file + README/DEPLOY are
 the current source of truth).
@@ -43,7 +43,7 @@ Current model: every field user just creates their own local site (or the lead
 does) — the 7 default systems auto-seed identically for everyone regardless, so
 no pre-sync is needed for the common case. Consequence to remember: **`leadEmail`
 no longer propagates automatically** — each device's Setup → Site info needs it
-typed in separately if that device is going to use "Email to lead" itself; the
+typed in separately (now unused); the
 lead names the assessment for real (Name + Site code) as a step in **MergeScreen**,
 overriding whatever individual bundles were locally called.
 
@@ -64,18 +64,10 @@ overriding whatever individual bundles were locally called.
 - Lazy-loaded routes keep jszip / exceljs out of the capture path (MergeScreen
   and ExportScreen pull them in on demand).
 
-## Email-to-lead
+## Email-to-lead (removed)
 
-`functions/api/send-bundle.ts` (Cloudflare Pages Function) forwards a bundle as
-an email attachment via **Brevo** (current provider — perpetual free tier, no
-domain needed; Resend/SendGrid also supported via `MAIL_PROVIDER`, see
-DEPLOY.md). Configured and confirmed working against the live site. Bundles
-over ~22 MB are rejected client-side with a message pointing back to "Export
-my bundle" / the native share sheet.
-
-**Rotating `BREVO_API_KEY` is two steps, not one**: regenerate in Brevo AND
-update the Cloudflare Pages secret to match, or sends start failing with a 401
-"Key not found" (happened once already).
+Dropped when hosting moved to GitHub Pages (no server functions). Export is the
+ZIP share/download only. `Site.leadEmail` remains in the schema but is unused.
 
 ## Constraints that bite
 
@@ -91,12 +83,10 @@ update the Cloudflare Pages secret to match, or sends start failing with a 401
 
 ## Dev
 
-`npm run dev` · `npm test` · `npm run typecheck` (also typechecks `functions/`)
+`npm run dev` · `npm test` · `npm run typecheck` 
 · `npm run build && npm run preview`. In dev, `window.sc` exposes `seed()`,
 `wipe()`, `db`, `repo`, `bundle`, `merge`, `JSZip`, `ExcelJS`.
 
-Local Function testing: `npx wrangler pages dev dist --port 8788` (reads
-`.dev.vars`, gitignored, for fake provider keys during testing).
 
 ## Location update (2026-10-22)
 

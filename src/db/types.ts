@@ -9,7 +9,7 @@ export interface Site {
   address: string
   notes: string
   assessmentDate: string | null // ISO date (yyyy-mm-dd)
-  /** Where "Email to lead" sends bundles. Travels in the shared setup. */
+  /** Legacy: lead email. No longer used by the UI; kept for stored data. */
   leadEmail: string
   createdBy: string
   createdAt: string
