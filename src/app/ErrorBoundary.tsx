@@ -41,7 +41,7 @@ export class ErrorBoundary extends Component<
         >
           Reload
         </button>
-        <a href="/" className="text-sm text-[var(--text-3)] underline">
+        <a href={import.meta.env.BASE_URL} className="text-sm text-[var(--text-3)] underline">
           Back to Sites
         </a>
       </div>

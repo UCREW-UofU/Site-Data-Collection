@@ -5,6 +5,7 @@ import { useSettings } from '@/app/settings'
 import { exportBundle } from '@/lib/bundle'
 import { saveOrShare } from '@/lib/download'
 import { formatBytes, plural } from '@/lib/format'
+import { updateSite } from '@/db/repo'
 import { getStorageInfo } from '@/lib/storage'
 import { Banner, Button, Card } from '@/ui/kit'
 import { Page, TopBar } from '@/ui/nav'
@@ -42,6 +43,11 @@ export function ExportScreen() {
     try {
       const { blob, filename, photoCount, observationCount } = await exportBundle(siteId, device)
       const how = await saveOrShare(blob, filename, `${site?.code ?? 'Site'} — bundle`)
+      if (how === 'cancelled') {
+        toast.show('Export cancelled — not marked as exported')
+        return
+      }
+      await updateSite(siteId, { lastExportedAt: new Date().toISOString() })
       setLastExport(filename)
       toast.show(
         how === 'shared'

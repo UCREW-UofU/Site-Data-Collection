@@ -13,7 +13,6 @@ const site: Site = {
   address: '',
   notes: '',
   assessmentDate: '2026-09-09',
-  leadEmail: '',
   createdBy: 'lead',
   createdAt: '2026-09-01T00:00:00Z',
   schemaVersion: 2,

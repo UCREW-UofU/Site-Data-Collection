@@ -41,9 +41,7 @@ was removed at the user's request** — `JoinScreen.tsx`, `ShareSetupSheet.tsx`,
 
 Current model: every field user just creates their own local site (or the lead
 does) — the 7 default systems auto-seed identically for everyone regardless, so
-no pre-sync is needed for the common case. Consequence to remember: **`leadEmail`
-no longer propagates automatically** — each device's Setup → Site info needs it
-typed in separately (now unused); the
+no pre-sync is needed for the common case. Consequence to remember: the
 lead names the assessment for real (Name + Site code) as a step in **MergeScreen**,
 overriding whatever individual bundles were locally called.
 
@@ -67,7 +65,8 @@ overriding whatever individual bundles were locally called.
 ## Email-to-lead (removed)
 
 Dropped when hosting moved to GitHub Pages (no server functions). Export is the
-ZIP share/download only. `Site.leadEmail` remains in the schema but is unused.
+ZIP share/download only. `leadEmail` and `personEmail` were removed from the
+schema (old records may still carry them; they're ignored).
 
 ## Constraints that bite
 
@@ -97,3 +96,13 @@ already serialize full observations, including this field. Use the updated app
 for merging so location participates in grouping. Located equipment includes
 location in photo folders/filenames; colliding sanitized folder names receive
 a suffix. Excel shows Location both in Equipment and on each system sheet.
+
+## Navigation (Dec 2026)
+
+`/` Landing (big "Go to assessments", small "Merge (leads)" corner button,
+Profile icon top-right) → `/assessments` (sites, grouped "To export" / "Exported")
+→ `/sites/:id/dashboard`. `/profile` holds the user's name (`/settings`
+redirects there). Export status = `Site.lastExportedAt` set after a successful
+(non-cancelled) export; a site is "changed" if any observation's `updatedAt` is
+newer. Never hard-code root-relative asset paths — use `import.meta.env.BASE_URL`
+(the app is served under `/Site-Data-Collection/` on GitHub Pages).

@@ -10,7 +10,7 @@ import { useId } from 'react'
 /* --------------------------------- Button -------------------------------- */
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
-type Size = 'md' | 'lg'
+type Size = 'sm' | 'md' | 'lg'
 
 const VARIANT: Record<Variant, string> = {
   primary:
@@ -22,6 +22,7 @@ const VARIANT: Record<Variant, string> = {
 }
 
 const SIZE: Record<Size, string> = {
+  sm: 'h-9 px-3 text-sm',
   md: 'h-11 px-4 text-[15px]',
   lg: 'h-14 px-5 text-base',
 }

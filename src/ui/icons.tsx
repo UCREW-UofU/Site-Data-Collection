@@ -121,3 +121,10 @@ export const ImageIcon = (p: IconProps) => (
     <path d="m21 15-4.3-4.3a2 2 0 0 0-2.8 0L4 21" />
   </svg>
 )
+
+export const UserIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21a8 8 0 0 1 16 0" />
+  </svg>
+)

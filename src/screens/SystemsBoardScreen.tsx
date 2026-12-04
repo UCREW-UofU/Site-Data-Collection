@@ -50,7 +50,7 @@ export function SystemsBoardScreen() {
           <AlertIcon width={18} height={18} className="mt-0.5 shrink-0" />
           <span>
             Your name isn't set — observations won't be attributed to you at merge.{' '}
-            <button className="underline" onClick={() => navigate('/settings')}>
+            <button className="underline" onClick={() => navigate('/profile')}>
               Fix it
             </button>
           </span>

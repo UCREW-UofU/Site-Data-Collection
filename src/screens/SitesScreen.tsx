@@ -1,33 +1,33 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useSites } from '@/app/queries'
+import { useSiteExportStatus, useSites } from '@/app/queries'
 import { useSettings } from '@/app/settings'
-import { createSite } from '@/db/repo'
+import { createSite, type SiteExportInfo } from '@/db/repo'
+import type { Site } from '@/db/types'
 import { formatDate } from '@/lib/format'
-import { Button, Card, EmptyState, IconButton, TextField } from '@/ui/kit'
+import { plural } from '@/lib/format'
+import { Button, Card, EmptyState, TextField } from '@/ui/kit'
 import { Page, TopBar } from '@/ui/nav'
 import { Sheet } from '@/ui/Sheet'
-import { MergeIcon, PlusIcon, SettingsIcon, TagIcon } from '@/ui/icons'
+import { PlusIcon, TagIcon } from '@/ui/icons'
 
 export function SitesScreen() {
   const sites = useSites()
   const navigate = useNavigate()
   const { settings } = useSettings()
   const [creating, setCreating] = useState(false)
+  const status = useSiteExportStatus()
+  const isDone = (id: string) => status?.get(id)?.state === 'exported'
+  const todo = (sites ?? []).filter((x) => !isDone(x.id))
+  const done = (sites ?? []).filter((x) => isDone(x.id))
 
   return (
     <Page
       topBar={
         <TopBar
-          title="Site Collection"
-          subtitle={settings.personName ? `You: ${settings.personName}` : 'Set your name in Settings'}
-          right={
-            <Link to="/settings" aria-label="Settings">
-              <IconButton>
-                <SettingsIcon />
-              </IconButton>
-            </Link>
-          }
+          title="Assessments"
+          subtitle={settings.personName ? `You: ${settings.personName}` : undefined}
+          back="/"
         />
       }
     >
@@ -39,7 +39,7 @@ export function SitesScreen() {
           <Button
             variant="primary"
             className="mt-2"
-            onClick={() => navigate('/settings')}
+            onClick={() => navigate('/profile')}
           >
             Set my name
           </Button>
@@ -47,7 +47,7 @@ export function SitesScreen() {
       )}
 
       <div className="mb-3 flex items-center justify-between">
-        <h1 className="text-lg font-semibold">Sites</h1>
+        <h1 className="text-lg font-semibold">Your assessments</h1>
         <Button variant="primary" onClick={() => setCreating(true)}>
           <PlusIcon width={18} height={18} /> New site
         </Button>
@@ -58,44 +58,16 @@ export function SitesScreen() {
           Create a site for the building you're assessing.
         </EmptyState>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {sites.map((s) => (
-            <li key={s.id}>
-              <Link to={`/sites/${s.id}/dashboard`}>
-                <Card className="p-3.5 transition hover:border-brand-400">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate font-semibold text-[var(--text)]">
-                      {s.name || s.code || 'Untitled site'}
-                    </span>
-                    <span className="shrink-0 text-xs text-[var(--text-3)]">
-                      {formatDate(s.assessmentDate ?? s.createdAt)}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 truncate text-sm text-[var(--text-3)]">
-                    {s.code}
-                    {s.address ? ` · ${s.address}` : ''}
-                  </div>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <SiteGroup
+            title="To export"
+            hint="Not sent to the lead yet, or changed since the last export"
+            sites={todo}
+            status={status}
+          />
+          <SiteGroup title="Exported" sites={done} status={status} />
+        </>
       )}
-
-      <Card className="mt-6 p-4">
-        <h2 className="text-sm font-semibold">Running the merge?</h2>
-        <p className="mt-1 text-xs text-[var(--text-3)]">
-          On a desktop, combine everyone's exported bundles into one organized
-          folder + spreadsheet, and give the assessment its final name.
-        </p>
-        <Button
-          variant="secondary"
-          className="mt-3 w-full"
-          onClick={() => navigate('/merge')}
-        >
-          <MergeIcon width={18} height={18} /> Merge team bundles
-        </Button>
-      </Card>
 
       <CreateSiteSheet
         open={creating}
@@ -191,5 +163,73 @@ function CreateSiteSheet({
         />
       </div>
     </Sheet>
+  )
+}
+
+const STATUS_LABEL: Record<SiteExportInfo['state'], string> = {
+  empty: 'No observations yet',
+  never: 'Not exported yet',
+  changed: 'Changes since last export',
+  exported: 'Exported',
+}
+
+function SiteGroup({
+  title,
+  hint,
+  sites,
+  status,
+}: {
+  title: string
+  hint?: string
+  sites: Site[]
+  status: Map<string, SiteExportInfo> | undefined
+}) {
+  if (sites.length === 0) return null
+  return (
+    <section className="mb-6">
+      <h2 className="text-sm font-semibold text-[var(--text-2)]">{title}</h2>
+      {hint && <p className="mb-2 text-xs text-[var(--text-3)]">{hint}</p>}
+      <ul className="mt-2 flex flex-col gap-2">
+        {sites.map((s) => {
+          const info = status?.get(s.id)
+          return (
+            <li key={s.id}>
+              <Link to={`/sites/${s.id}/dashboard`}>
+                <Card className="p-3.5 transition hover:border-brand-400">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate font-semibold text-[var(--text)]">
+                      {s.name || s.code || 'Untitled site'}
+                    </span>
+                    <span className="shrink-0 text-xs text-[var(--text-3)]">
+                      {formatDate(s.assessmentDate ?? s.createdAt)}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 truncate text-sm text-[var(--text-3)]">
+                    {s.code}
+                    {s.address ? ` · ${s.address}` : ''}
+                  </div>
+                  {info && (
+                    <div
+                      className={`mt-2 text-xs font-medium ${
+                        info.state === 'never' || info.state === 'changed'
+                          ? 'text-brand-500'
+                          : 'text-[var(--text-3)]'
+                      }`}
+                    >
+                      {STATUS_LABEL[info.state]}
+                      {info.state === 'exported' && info.lastExportedAt
+                        ? ` ${formatDate(info.lastExportedAt)}`
+                        : ''}
+                      {info.observationCount > 0 &&
+                        ` · ${plural(info.observationCount, 'observation')}`}
+                    </div>
+                  )}
+                </Card>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }

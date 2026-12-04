@@ -19,7 +19,6 @@ function blankSite(): Site {
     address: '',
     notes: '',
     assessmentDate: null,
-    leadEmail: '',
     createdBy: '',
     createdAt: new Date().toISOString(),
     schemaVersion: SCHEMA_VERSION,
