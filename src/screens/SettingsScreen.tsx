@@ -12,7 +12,6 @@ export function SettingsScreen() {
   // `?? ''` guards devices whose settings row predates a field — belt and
   // suspenders alongside the backfill in db.ts's getSettings().
   const [name, setName] = useState(settings.personName ?? '')
-  const [email, setEmail] = useState(settings.personEmail ?? '')
   const [storage, setStorage] = useState<StorageInfo | null>(null)
 
   useEffect(() => {
@@ -20,20 +19,18 @@ export function SettingsScreen() {
   }, [])
 
   const saveIdentity = async () => {
-    await update({ personName: name.trim(), personEmail: email.trim() })
+    await update({ personName: name.trim() })
     toast.show('Saved')
   }
-  const identityDirty =
-    name.trim() !== (settings.personName ?? '') || email.trim() !== (settings.personEmail ?? '')
+  const identityDirty = name.trim() !== (settings.personName ?? '')
 
   return (
-    <Page topBar={<TopBar title="Settings" back="/" />}>
+    <Page topBar={<TopBar title="Profile" back="/" />}>
       <div className="flex flex-col gap-4">
         <Card className="p-4">
           <h2 className="mb-2 text-sm font-semibold">You</h2>
           <p className="mb-3 text-xs text-[var(--text-3)]">
-            Your name is stamped on every observation you record. Your email (optional)
-            is set as Reply-To when you email a bundle to the lead.
+            Your name is stamped on every observation you record.
           </p>
           <div className="flex flex-col gap-2">
             <TextField
@@ -41,13 +38,6 @@ export function SettingsScreen() {
               value={name}
               onChange={(e) => setName(e.target.value)}
             placeholder="First and last name"
-            />
-            <TextField
-              label="Email (optional)"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
             />
             <Button variant="primary" onClick={saveIdentity} disabled={!identityDirty}>
               Save

@@ -10,6 +10,7 @@ import {
   listSitePhotos,
   listSites,
   listSystems,
+  siteExportStatus,
 } from '@/db/repo'
 
 export const useSites = () => useLiveQuery(() => listSites(), [], undefined)
@@ -55,3 +56,6 @@ export const useCountsBySystem = (siteId: string | undefined) =>
     [siteId],
     new Map<string, { observations: number; photos: number }>(),
   )
+
+export const useSiteExportStatus = () =>
+  useLiveQuery(() => siteExportStatus(), [], undefined)

@@ -18,7 +18,7 @@ export function DashboardScreen() {
   const newest = [...(observations ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
 
   return (
-    <Page topBar={<TopBar title={site?.name || site?.code || 'Site'} subtitle="Dashboard" back="/" right={
+    <Page topBar={<TopBar title={site?.name || site?.code || 'Site'} subtitle="Dashboard" back="/assessments" right={
       <Link to={`/sites/${siteId}/setup`} aria-label="Site settings"><IconButton><SettingsIcon /></IconButton></Link>
     } />}>
       <div className="mb-6 grid gap-3 sm:grid-cols-2">

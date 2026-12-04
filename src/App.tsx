@@ -4,6 +4,7 @@ import { ErrorBoundary } from '@/app/ErrorBoundary'
 import { SettingsProvider } from '@/app/settings'
 import { ToastProvider } from '@/ui/toast'
 import { UpdatePrompt } from '@/app/UpdatePrompt'
+import { LandingScreen } from '@/screens/LandingScreen'
 import { SitesScreen } from '@/screens/SitesScreen'
 import { DashboardScreen } from '@/screens/DashboardScreen'
 import { SystemsBoardScreen } from '@/screens/SystemsBoardScreen'
@@ -44,8 +45,10 @@ export default function App() {
           <BrowserRouter basename={import.meta.env.BASE_URL}>
             <Suspense fallback={<Loading />}>
               <Routes>
-                <Route path="/" element={<SitesScreen />} />
-                <Route path="/settings" element={<SettingsScreen />} />
+                <Route path="/" element={<LandingScreen />} />
+                <Route path="/assessments" element={<SitesScreen />} />
+                <Route path="/profile" element={<SettingsScreen />} />
+                <Route path="/settings" element={<Navigate to="/profile" replace />} />
                 <Route path="/merge" element={<MergeScreen />} />
                 <Route path="/sites/:siteId" element={<SiteIndexRedirect />} />
                 <Route path="/sites/:siteId/dashboard" element={<DashboardScreen />} />

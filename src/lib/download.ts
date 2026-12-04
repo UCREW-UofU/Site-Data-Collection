@@ -4,7 +4,7 @@ export async function saveOrShare(
   blob: Blob,
   filename: string,
   shareTitle = 'Site Collect bundle',
-): Promise<'shared' | 'downloaded'> {
+): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const file = new File([blob], filename, { type: blob.type || 'application/zip' })
 
   if (
@@ -16,8 +16,8 @@ export async function saveOrShare(
       await navigator.share({ files: [file], title: shareTitle })
       return 'shared'
     } catch (err) {
-      // User cancelled the share sheet — fall through to download.
-      if ((err as Error).name === 'AbortError') return 'shared'
+      // User cancelled the share sheet: report it so callers don't mark it sent.
+      if ((err as Error).name === 'AbortError') return 'cancelled'
     }
   }
 

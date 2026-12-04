@@ -9,8 +9,8 @@ export interface Site {
   address: string
   notes: string
   assessmentDate: string | null // ISO date (yyyy-mm-dd)
-  /** Legacy: lead email. No longer used by the UI; kept for stored data. */
-  leadEmail: string
+  /** ISO time of the last successful export of this site's bundle. */
+  lastExportedAt?: string
   createdBy: string
   createdAt: string
   schemaVersion: number
@@ -84,8 +84,6 @@ export interface Photo {
 export interface AppSettings {
   id: 'app'
   personName: string
-  /** Optional — used as Reply-To when emailing a bundle to the lead. */
-  personEmail: string
   deviceId: string
   deviceLabel: string
   activeSiteId: string | null
@@ -97,7 +95,6 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: Omit<AppSettings, 'deviceId'> = {
   id: 'app',
   personName: '',
-  personEmail: '',
   deviceLabel: '',
   activeSiteId: null,
   keepOriginals: false,
