@@ -30,6 +30,7 @@ export function SitesScreen() {
           title="Assessments"
           subtitle={settings.personName ? `You: ${settings.personName}` : undefined}
           back="/"
+          logoTo="/"
         />
       }
     >

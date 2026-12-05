@@ -105,8 +105,9 @@ a suffix. Excel shows Location both in Equipment and on each system sheet.
 
 `/` Landing (big "Go to assessments", small "Merge (leads)" corner button,
 Profile icon top-right) → `/assessments` (sites, grouped "To export" / "Exported")
-→ `/sites/:id/dashboard`. `/profile` holds the user's name (`/settings`
-redirects there). Export status = `Site.lastExportedAt` set after a successful
+→ `/sites/:id/dashboard`. `/profile` holds the user's name and returns to the landing page on save
+(`/settings` redirects there). The header U-CREW logo links to `/assessments`
+from inside a site (`logoTo` prop; Profile, Merge and the list itself pass `/`). Export status = `Site.lastExportedAt` set after a successful
 (non-cancelled) export; a site is "changed" if any observation's `updatedAt` is
 newer. Never hard-code root-relative asset paths — use `import.meta.env.BASE_URL`
 (the app is served under `/Site-Data-Collection/` on GitHub Pages).

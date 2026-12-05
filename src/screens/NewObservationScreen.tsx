@@ -84,6 +84,12 @@ export function NewObservationScreen() {
           title="New observation"
           subtitle={system?.name}
           back={cancel}
+          onLogoClick={(e) => {
+            const dirty = photos.length > 0 || name.trim() || location.trim() || note.trim()
+            if (dirty && !window.confirm('Discard this observation? Unsaved photos will be lost.')) {
+              e.preventDefault()
+            }
+          }}
         />
       }
     >
