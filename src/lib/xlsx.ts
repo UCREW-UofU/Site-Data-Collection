@@ -267,17 +267,22 @@ export async function buildIndexWorkbook(result: MergeResult): Promise<Blob> {
     properties: { tabColor: { argb: DARK } },
     views: [{ state: 'frozen', ySplit: 1, showGridLines: false }],
   })
+  // Location is optional in the app; only show its column when someone used it.
+  const hasLocation = result.observations.some((o) => o.location)
   equipment.columns = [
     { header: 'System', key: 'system', width: 22 },
     { header: 'Equipment name', key: 'name', width: 30 },
-    { header: 'Location', key: 'location', width: 36 },
+    ...(hasLocation ? [{ header: 'Location', key: 'location', width: 36 }] : []),
     { header: 'Notes', key: 'note', width: 55 },
     { header: 'Photos', key: 'photoCount', width: 10 },
     { header: 'Contributors', key: 'contributors', width: 28 },
     { header: 'Photo folder', key: 'folder', width: 60 },
   ]
   headerRow(equipment.getRow(1))
-  equipment.autoFilter = 'A1:G1'
+  equipment.autoFilter = {
+    from: { row: 1, column: 1 },
+    to: { row: 1, column: equipment.columnCount },
+  }
   result.observations.forEach((o, i) => {
     const row = equipment.addRow({
       ...o,
@@ -286,12 +291,13 @@ export async function buildIndexWorkbook(result: MergeResult): Promise<Blob> {
       contributors: o.contributors.join(', '),
     })
     row.eachCell({ includeEmpty: true }, (cell, col) => {
-      cell.font = col === 1 ? { name: FONT, bold: true, color: { argb: RED } } : { name: FONT }
+      const key = equipment.getColumn(col).key
+      cell.font = key === 'system' ? { name: FONT, bold: true, color: { argb: RED } } : { name: FONT }
       cell.alignment = {
         wrapText: true,
         vertical: 'top',
-        indent: col === 5 ? 0 : 1,
-        horizontal: col === 5 ? 'center' : 'left',
+        indent: key === 'photoCount' ? 0 : 1,
+        horizontal: key === 'photoCount' ? 'center' : 'left',
       }
       cell.border = thin()
       if (i % 2 === 1) cell.fill = fill(BAND)

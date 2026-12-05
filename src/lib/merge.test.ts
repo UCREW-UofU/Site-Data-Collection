@@ -84,6 +84,16 @@ function bundle(
   return { manifest, blobs, sourceName: `${person}.zip` }
 }
 
+/** Equipment-sheet cell by header name (columns shift when Location is hidden). */
+function equipmentCell(workbook: ExcelJS.Workbook, header: string, row: number) {
+  const ws = workbook.getWorksheet('Equipment')
+  let col = 0
+  ws?.getRow(1).eachCell((c, n) => {
+    if (c.value === header) col = n
+  })
+  return col ? ws?.getCell(row, col).value : undefined
+}
+
 describe('mergeBundles', () => {
   it('keeps only the site-named workbook and extra folder at the output root', async () => {
     const result = mergeBundles([bundle('alex', [sys('Cooling')], [obs('o1', 'Cooling', 'Pump 1', 'Alex', 'Test notes')], [photo('p1', 'o1')])])
@@ -98,7 +108,7 @@ describe('mergeBundles', () => {
     expect(await zip.file(`${prefix}${photoPath}`)!.async('string')).toBe('x')
     const workbook = new ExcelJS.Workbook()
     await workbook.xlsx.load(await zip.file(`${prefix}Demo Site — Assessment Equipment Log.xlsx`)!.async('arraybuffer'))
-    expect(workbook.getWorksheet('Equipment')?.getCell('G2').value).toBe('extra/Cooling/Pump 1')
+    expect(equipmentCell(workbook, 'Photo folder', 2)).toBe('extra/Cooling/Pump 1')
     const report = JSON.parse(await zip.file(`${prefix}extra/merge-report.json`)!.async('string'))
     expect(report.observations[0].folder).toBe('extra/Cooling/Pump 1')
   })
@@ -114,8 +124,8 @@ describe('mergeBundles', () => {
     const blob = await buildIndexWorkbook(result)
     const workbook = new ExcelJS.Workbook()
     await workbook.xlsx.load(await blob.arrayBuffer())
-    expect(workbook.getWorksheet('Equipment')?.getCell('D2').value).toContain('Unable to take a photo')
-    expect(workbook.getWorksheet('Equipment')?.getCell('D2').value).toContain('Manufacturer: Example')
+    expect(equipmentCell(workbook, 'Notes', 2)).toContain('Unable to take a photo')
+    expect(equipmentCell(workbook, 'Notes', 2)).toContain('Manufacturer: Example')
     expect(workbook.getWorksheet('Cooling')).toBeDefined()
   })
 
@@ -270,5 +280,17 @@ describe('optional equipment location', () => {
     })
     // Equipment with no location gets no Location row at all.
     expect(locations.sort()).toEqual(['Basement', 'Roof'])
+  })
+
+  it('hides the Location column when no equipment has a location', async () => {
+    const { buildIndexWorkbook } = await import('./xlsx')
+    const { default: ExcelJS } = await import('exceljs')
+    const blob = await buildIndexWorkbook(mergeBundles([at('old')]))
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(await blob.arrayBuffer())
+    const headers: unknown[] = []
+    workbook.getWorksheet('Equipment')!.getRow(1).eachCell((c) => headers.push(c.value))
+    expect(headers).not.toContain('Location')
+    expect(headers).toContain('Notes')
   })
 })
