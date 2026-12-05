@@ -43,7 +43,9 @@ const thin = (argb = LINE): Partial<ExcelJS.Borders> => ({
   right: { style: 'thin', color: { argb } },
 })
 
-/** Crimson banner across a row range (merged), used as a sheet title. */
+/** Sheet title block. With a logo: white band (logo left, title right) over a
+ *  crimson rule; without one: a solid crimson banner. A charcoal subtitle strip
+ *  follows when `sub` is given. */
 function banner(
   ws: ExcelJS.Worksheet,
   row: number,
@@ -51,22 +53,51 @@ function banner(
   toCol: number,
   text: string,
   sub?: string,
+  logo?: { id: number; cols: number; width: number },
 ) {
-  ws.mergeCells(row, fromCol, row, toCol)
-  const c = ws.getCell(row, fromCol)
+  const textFrom = logo ? fromCol + logo.cols : fromCol
+  ws.mergeCells(row, textFrom, row, toCol)
+  const c = ws.getCell(row, textFrom)
   c.value = text
-  c.font = { name: FONT, bold: true, size: 18, color: { argb: WHITE } }
-  c.fill = fill(RED)
-  c.alignment = { vertical: 'middle', indent: 1 }
-  ws.getRow(row).height = 36
+  if (logo) {
+    c.font = { name: FONT, bold: true, size: 18, color: { argb: DARK } }
+    c.alignment = { vertical: 'middle', indent: 1 }
+    for (let col = fromCol; col <= toCol; col++) {
+      const cell = ws.getCell(row, col)
+      cell.fill = fill(WHITE)
+      cell.border = { bottom: { style: 'thick', color: { argb: RED } } }
+    }
+    ws.getRow(row).height = 44
+    ws.addImage(logo.id, {
+      tl: { col: fromCol - 1 + 0.06, row: row - 1 + 0.1 },
+      ext: { width: logo.width, height: Math.round((logo.width * 145) / 640) },
+    })
+  } else {
+    c.font = { name: FONT, bold: true, size: 18, color: { argb: WHITE } }
+    c.fill = fill(RED)
+    c.alignment = { vertical: 'middle', indent: 1 }
+    ws.getRow(row).height = 36
+  }
   if (sub) {
     ws.mergeCells(row + 1, fromCol, row + 1, toCol)
-    const s = ws.getCell(row + 1, fromCol)
-    s.value = sub
-    s.font = { name: FONT, size: 10, color: { argb: WHITE } }
-    s.fill = fill(DARK)
-    s.alignment = { vertical: 'middle', indent: 1 }
+    const sc = ws.getCell(row + 1, fromCol)
+    sc.value = sub
+    sc.font = { name: FONT, size: 10, color: { argb: WHITE } }
+    sc.fill = fill(DARK)
+    sc.alignment = { vertical: 'middle', indent: 1 }
     ws.getRow(row + 1).height = 20
+  }
+}
+
+/** U-CREW logo as a PNG (Excel can't embed SVG). Best effort: skipped where the
+ *  asset can't be fetched (tests, odd hosting). */
+async function loadLogo(wb: ExcelJS.Workbook): Promise<number | undefined> {
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}ucrew-logo.png`)
+    if (!res.ok || !res.headers.get('content-type')?.startsWith('image/')) return undefined
+    return wb.addImage({ buffer: await res.arrayBuffer(), extension: 'png' })
+  } catch {
+    return undefined
   }
 }
 
@@ -91,6 +122,7 @@ export async function buildIndexWorkbook(result: MergeResult): Promise<Blob> {
   wb.created = new Date()
 
   const siteTitle = result.site?.name || result.site?.code || 'Assessment'
+  const logoId = await loadLogo(wb)
 
   /* ---- group observations by final system name (needed for links) ---- */
   const nameSheet = sheetNamer()
@@ -132,7 +164,15 @@ export async function buildIndexWorkbook(result: MergeResult): Promise<Blob> {
     { width: 34 },
     { width: 22 },
   ]
-  banner(sum, 1, 1, 5, `${siteTitle} — Equipment Log`, 'University of Utah · U-CREW energy assessment')
+  banner(
+    sum,
+    1,
+    1,
+    5,
+    `${siteTitle} — Equipment Log`,
+    'University of Utah · U-CREW energy assessment',
+    logoId === undefined ? undefined : { id: logoId, cols: 1, width: 180 },
+  )
 
   let r = 4
   const facts: [string, string | number][] = [
@@ -277,6 +317,7 @@ export async function buildIndexWorkbook(result: MergeResult): Promise<Blob> {
       14,
       g.system,
       `${siteTitle} · ${g.obs.length} observation${g.obs.length === 1 ? '' : 's'} · ${totalPhotos} photo${totalPhotos === 1 ? '' : 's'}`,
+      logoId === undefined ? undefined : { id: logoId, cols: 2, width: 200 },
     )
     const back = ws.getCell(3, 2)
     back.value = { text: '← Summary', hyperlink: "#'Summary'!A1" }

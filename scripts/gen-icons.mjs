@@ -43,6 +43,17 @@ const jobs = [
   ['favicon-32.png', await render(32)],
 ]
 
+// Wide U-CREW logo for the Excel export banner (Excel can't embed SVG).
+const logoSvg = await readFile(resolve(root, 'public/ucrew-logo.svg'))
+jobs.push([
+  'ucrew-logo.png',
+  await sharp(logoSvg, { density: 300 })
+    .resize({ width: 640 })
+    .flatten({ background: '#ffffff' })
+    .png()
+    .toBuffer(),
+])
+
 for (const [name, buf] of jobs) {
   await writeFile(resolve(root, 'public', name), buf)
   console.log('wrote public/' + name)
