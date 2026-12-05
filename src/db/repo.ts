@@ -57,25 +57,14 @@ export const getSite = (id: string) => db.sites.get(id)
 /* ------------------------------ systems ------------------------------- */
 
 /** Add any default systems this site's facility type is missing. Idempotent —
- *  safe to call on every open of the setup screen. A site created before
- *  facility types existed is migrated once: treated as commercial, with
- *  default systems that aren't on that list switched off (their observations
- *  stay visible on the Dashboard). */
+ *  safe to call on every open of the setup screen. A site with no facility type
+ *  is treated as commercial. */
 export async function ensureDefaultSystems(siteId: string): Promise<void> {
   const createdBy = await who()
   await db.transaction('rw', db.sites, db.systems, async () => {
     const site = await db.sites.get(siteId)
     const list = defaultSystemsFor(site?.facilityType)
     const existing = await db.systems.where('siteId').equals(siteId).toArray()
-    if (site && !site.facilityType) {
-      const wanted = new Set(list.map((d) => d.key))
-      for (const system of existing) {
-        if (system.origin === 'default' && system.defaultKey && !wanted.has(system.defaultKey)) {
-          await db.systems.update(system.id, { active: false })
-        }
-      }
-      await db.sites.update(siteId, { facilityType: 'commercial' })
-    }
     const haveKeys = new Set(existing.map((s) => s.defaultKey).filter(Boolean))
     let order = existing.length
     for (const d of list) {

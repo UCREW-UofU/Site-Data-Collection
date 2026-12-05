@@ -45,6 +45,18 @@ class SiteCollectDB extends Dexie {
         await tx.table('systems').clear()
         await tx.table('photos').clear()
       })
+
+    // v3 (Dec 2026, beta): facility-type system lists replaced the old defaults.
+    // Everything collected so far was test data, so start clean once. Settings
+    // (name, device id) are kept. Fresh installs skip this entirely.
+    this.version(3)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx.table('photos').clear()
+        await tx.table('observations').clear()
+        await tx.table('systems').clear()
+        await tx.table('sites').clear()
+      })
   }
 }
 

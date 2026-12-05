@@ -25,8 +25,8 @@ $env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Env
   commercial = Airside, Waterside, Controls/BAS, Lighting, Compressed Air, Misc;
   industrial = Process Heating, Process Cooling, Compressed Air, Lighting, HVAC, Misc
   (`SYSTEMS_BY_FACILITY` in `src/lib/systems.ts`). Leads toggle each `active` and can
-  add custom ones. Seeded by `repo.ensureDefaultSystems`; sites that predate facility
-  types are migrated once (retired defaults are switched off, never deleted).
+  add custom ones. Seeded by `repo.ensureDefaultSystems`. Dexie v3 (Dec 2026) cleared all
+  pre-facility-type test data once; settings were kept.
 - **Observation** = one documented thing: a required `name` + optional `location` + a `note` + one or
   more **Photos**, all under one system. This is the unit that groups at export.
 - **Photo** = just image/thumb/original + exif + order. No per-photo metadata
