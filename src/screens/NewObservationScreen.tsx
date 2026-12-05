@@ -25,7 +25,6 @@ export function NewObservationScreen() {
 
   const [photos, setPhotos] = useState<CapturedPhoto[]>([])
   const [name, setName] = useState('')
-  const [location, setLocation] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [processing, setProcessing] = useState(false)
@@ -52,7 +51,7 @@ export function NewObservationScreen() {
     if (!name.trim() || processing || busy) return
     setBusy(true)
     try {
-      const obs = await createObservation({ siteId, systemId, name, location, note })
+      const obs = await createObservation({ siteId, systemId, name, note })
       for (const shot of photos) {
         await addPhoto({
           observationId: obs.id,
@@ -85,7 +84,7 @@ export function NewObservationScreen() {
           subtitle={system?.name}
           back={cancel}
           onLogoClick={(e) => {
-            const dirty = photos.length > 0 || name.trim() || location.trim() || note.trim()
+            const dirty = photos.length > 0 || name.trim() || note.trim()
             if (dirty && !window.confirm('Discard this observation? Unsaved photos will be lost.')) {
               e.preventDefault()
             }
@@ -145,13 +144,6 @@ export function NewObservationScreen() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus
-          />
-          <TextField
-            label="Location (optional)"
-            hint="Where this equipment is located. Applies to all photos in this entry."
-            placeholder="e.g. Mechanical Room 2 or Roof, north side"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
           />
           <TextArea
             label="Notes"

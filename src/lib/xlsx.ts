@@ -353,14 +353,16 @@ export async function buildIndexWorkbook(result: MergeResult): Promise<Blob> {
         c.border = { bottom: { style: 'thin', color: { argb: LINE } } }
       }
 
-      labelCell(row, 'Location')
-      const locationCell = ws.getCell(row, 3)
-      locationCell.value = o.location
-      locationCell.font = { name: FONT }
-      locationCell.alignment = { wrapText: true, vertical: 'top' }
-      ws.mergeCells(row, 3, row, 14)
-      ws.getRow(row).height = Math.min(160, 20 + Math.ceil(o.location.length / 60) * 15)
-      row++
+      if (o.location) {
+        labelCell(row, 'Location')
+        const locationCell = ws.getCell(row, 3)
+        locationCell.value = o.location
+        locationCell.font = { name: FONT }
+        locationCell.alignment = { wrapText: true, vertical: 'top' }
+        ws.mergeCells(row, 3, row, 14)
+        ws.getRow(row).height = Math.min(160, 20 + Math.ceil(o.location.length / 60) * 15)
+        row++
+      }
 
       labelCell(row, 'Notes')
       const noteCell = ws.getCell(row, 3)
