@@ -3,6 +3,8 @@ import {
   applyRenameRules,
   groupBySystem,
   normalizeSystemName,
+  defaultSystemsFor,
+  systemObservationExample,
   safeFolderName,
   SYSTEM_UNASSIGNED,
 } from './systems'
@@ -67,5 +69,32 @@ describe('groupBySystem', () => {
       '2',
       '3',
     ])
+  })
+})
+
+describe('default systems by facility type', () => {
+  it('commercial list matches the agreed six', () => {
+    expect(defaultSystemsFor('commercial').map((d) => d.name)).toEqual([
+      'Airside', 'Waterside', 'Controls/BAS', 'Lighting', 'Compressed Air', 'Misc',
+    ])
+  })
+
+  it('industrial list matches the agreed six', () => {
+    expect(defaultSystemsFor('industrial').map((d) => d.name)).toEqual([
+      'Process Heating', 'Process Cooling', 'Compressed Air', 'Lighting', 'HVAC', 'Misc',
+    ])
+  })
+
+  it('treats a missing facility type as commercial', () => {
+    expect(defaultSystemsFor(undefined)).toBe(defaultSystemsFor('commercial'))
+  })
+
+  it('gives every default a name prompt', () => {
+    for (const type of ['commercial', 'industrial'] as const) {
+      for (const d of defaultSystemsFor(type)) {
+        const example = systemObservationExample({ defaultKey: d.key, name: d.name })
+        if (d.key !== 'misc') expect(example).not.toBe('Equipment 1')
+      }
+    }
   })
 })

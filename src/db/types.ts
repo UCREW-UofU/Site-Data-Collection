@@ -1,6 +1,9 @@
 export const SCHEMA_VERSION = 2
 
 /** A site visit / assessment. */
+/** Picks which default systems a site starts with. */
+export type FacilityType = 'commercial' | 'industrial'
+
 export interface Site {
   id: string
   /** Human short code, e.g. "UU-2026-ChemBldg" (grant prefix + year + name). */
@@ -9,6 +12,8 @@ export interface Site {
   address: string
   notes: string
   assessmentDate: string | null // ISO date (yyyy-mm-dd)
+  /** Commercial vs industrial. Missing on older sites (treated as commercial). */
+  facilityType?: FacilityType
   /** ISO time of the last successful export of this site's bundle. */
   lastExportedAt?: string
   createdBy: string

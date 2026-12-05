@@ -3,8 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useSiteExportStatus, useSites } from '@/app/queries'
 import { useSettings } from '@/app/settings'
 import { createSite } from '@/db/repo'
+import { FACILITY_LABEL, SYSTEMS_BY_FACILITY } from '@/lib/systems'
 import { EXPORT_STATE_LABEL, needsExport, type SiteExportInfo } from '@/lib/exportStatus'
-import type { Site } from '@/db/types'
+import type { FacilityType, Site } from '@/db/types'
 import { formatDate } from '@/lib/format'
 import { plural } from '@/lib/format'
 import { Button, Card, EmptyState, TextField } from '@/ui/kit'
@@ -92,9 +93,11 @@ function CreateSiteSheet({
   const [code, setCode] = useState('')
   const [address, setAddress] = useState('')
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [facilityType, setFacilityType] = useState<FacilityType>('commercial')
   const [busy, setBusy] = useState(false)
 
   const reset = () => {
+    setFacilityType('commercial')
     setName('')
     setCode('')
     setAddress('')
@@ -110,6 +113,7 @@ function CreateSiteSheet({
         code: code.trim() || name.trim(),
         address,
         assessmentDate: date || null,
+        facilityType,
       })
       reset()
       onClose()
@@ -137,6 +141,30 @@ function CreateSiteSheet({
       }
     >
       <div className="flex flex-col gap-3">
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium text-[var(--text-2)]">Facility type</legend>
+          <div role="radiogroup" className="grid grid-cols-2 gap-2">
+            {(['commercial', 'industrial'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="radio"
+                aria-checked={facilityType === t}
+                onClick={() => setFacilityType(t)}
+                className={`h-12 rounded-lg border text-[15px] font-semibold transition ${
+                  facilityType === t
+                    ? 'border-brand-500 bg-brand-500 text-white'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)]'
+                }`}
+              >
+                {FACILITY_LABEL[t]}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-[var(--text-3)]">
+            Starts with: {SYSTEMS_BY_FACILITY[facilityType].map((d) => d.name).join(', ')}
+          </p>
+        </fieldset>
         <TextField
           label="Building / site name"
           placeholder="Chemistry Building"
