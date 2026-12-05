@@ -268,6 +268,7 @@ describe('optional equipment location', () => {
     workbook.getWorksheet('Cooling')!.eachRow((r) => {
       if (r.getCell(2).value === 'Location') locations.push(String(r.getCell(3).value || ''))
     })
-    expect(locations.sort()).toEqual(['', 'Basement', 'Roof'])
+    // Equipment with no location gets no Location row at all.
+    expect(locations.sort()).toEqual(['Basement', 'Roof'])
   })
 })
