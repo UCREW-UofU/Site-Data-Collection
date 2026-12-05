@@ -1,7 +1,7 @@
 import { uuid } from '@/lib/id'
-import { DEFAULT_SYSTEMS, normalizeSystemName } from '@/lib/systems'
+import { defaultSystemsFor, normalizeSystemName } from '@/lib/systems'
 import { db, getSettings } from './db'
-import type { Observation, Photo, Site, System } from './types'
+import type { FacilityType, Observation, Photo, Site, System } from './types'
 import { SCHEMA_VERSION } from './types'
 import { computeExportStatus, type SiteExportInfo } from '@/lib/exportStatus'
 
@@ -19,6 +19,7 @@ export async function createSite(input: {
   address?: string
   notes?: string
   assessmentDate?: string | null
+  facilityType?: FacilityType
 }): Promise<Site> {
   const site: Site = {
     id: uuid(),
@@ -27,6 +28,7 @@ export async function createSite(input: {
     address: input.address?.trim() ?? '',
     notes: input.notes?.trim() ?? '',
     assessmentDate: input.assessmentDate ?? null,
+    facilityType: input.facilityType ?? 'commercial',
     createdBy: await who(),
     createdAt: now(),
     schemaVersion: SCHEMA_VERSION,
@@ -54,23 +56,29 @@ export const getSite = (id: string) => db.sites.get(id)
 
 /* ------------------------------ systems ------------------------------- */
 
-/** Add any built-in default systems this site is missing. Idempotent — safe to
- *  call on every open of the setup screen and after a v1→v2 migration. */
+/** Add any default systems this site's facility type is missing. Idempotent —
+ *  safe to call on every open of the setup screen. A site created before
+ *  facility types existed is migrated once: treated as commercial, with
+ *  default systems that aren't on that list switched off (their observations
+ *  stay visible on the Dashboard). */
 export async function ensureDefaultSystems(siteId: string): Promise<void> {
   const createdBy = await who()
-  await db.transaction('rw', db.systems, async () => {
+  await db.transaction('rw', db.sites, db.systems, async () => {
+    const site = await db.sites.get(siteId)
+    const list = defaultSystemsFor(site?.facilityType)
     const existing = await db.systems.where('siteId').equals(siteId).toArray()
-    // Retire this default on existing sites without deleting its observations
-    // or photos. The Dashboard still links to all previously recorded entries.
-    for (const system of existing) {
-      if (system.defaultKey === 'motors-pumps' && system.active) {
-        await db.systems.update(system.id, { active: false })
+    if (site && !site.facilityType) {
+      const wanted = new Set(list.map((d) => d.key))
+      for (const system of existing) {
+        if (system.origin === 'default' && system.defaultKey && !wanted.has(system.defaultKey)) {
+          await db.systems.update(system.id, { active: false })
+        }
       }
+      await db.sites.update(siteId, { facilityType: 'commercial' })
     }
     const haveKeys = new Set(existing.map((s) => s.defaultKey).filter(Boolean))
     let order = existing.length
-    for (let i = 0; i < DEFAULT_SYSTEMS.length; i++) {
-      const d = DEFAULT_SYSTEMS[i]
+    for (const d of list) {
       if (haveKeys.has(d.key)) continue
       await db.systems.add({
         id: uuid(),

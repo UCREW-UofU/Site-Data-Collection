@@ -31,9 +31,9 @@ async function seed() {
   const byName = (n: string) => systems.find((s) => s.name === n)!
 
   const specs: [string, string, string, string[]][] = [
-    ['Cooling', 'Chiller 1', 'Serves the whole building. 300 ton centrifugal, no VFD.', ['Chiller 1 nameplate', 'Chiller 1 overview']],
-    ['Cooling', 'CHW Pump 2', 'Lead chilled-water pump. Runs constantly.', ['CHW Pump 2']],
-    ['Heating', 'Boiler 1', 'Primary hot water boiler. Original equipment, ~1998.', ['Boiler 1 nameplate', 'Boiler 1 gauge']],
+    ['Waterside', 'Chiller 1', 'Serves the whole building. 300 ton centrifugal, no VFD.', ['Chiller 1 nameplate', 'Chiller 1 overview']],
+    ['Waterside', 'CHW Pump 2', 'Lead chilled-water pump. Runs constantly.', ['CHW Pump 2']],
+    ['Waterside', 'Boiler 1', 'Primary hot water boiler. Original equipment, ~1998.', ['Boiler 1 nameplate', 'Boiler 1 gauge']],
     ['Compressed Air', 'Main air compressor', 'Rotary screw, serves the shop. Short-cycles.', ['Air compressor']],
   ]
   for (const [sysName, obsName, note, photoLabels] of specs) {

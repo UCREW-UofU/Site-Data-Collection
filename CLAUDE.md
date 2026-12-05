@@ -20,9 +20,13 @@ $env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Env
 
 ## Model (v2 — Dexie schema v2)
 
-- **System** = a high-level category (Airside, Cooling, Heating, Controls,
-  Compressed Air, Production, Misc + custom). Leads toggle each `active`.
-  Defaults seeded by `repo.ensureDefaultSystems` (also the v1→v2 migration path).
+- **System** = a high-level category. Defaults depend on `Site.facilityType`
+  (chosen when the site is created; missing = commercial):
+  commercial = Airside, Waterside, Controls/BAS, Lighting, Compressed Air, Misc;
+  industrial = Process Heating, Process Cooling, Compressed Air, Lighting, HVAC, Misc
+  (`SYSTEMS_BY_FACILITY` in `src/lib/systems.ts`). Leads toggle each `active` and can
+  add custom ones. Seeded by `repo.ensureDefaultSystems`; sites that predate facility
+  types are migrated once (retired defaults are switched off, never deleted).
 - **Observation** = one documented thing: a required `name` + optional `location` + a `note` + one or
   more **Photos**, all under one system. This is the unit that groups at export.
 - **Photo** = just image/thumb/original + exif + order. No per-photo metadata
@@ -40,7 +44,7 @@ was removed at the user's request** — `JoinScreen.tsx`, `ShareSetupSheet.tsx`,
 `qrcode` and `@zxing/browser` dependencies.
 
 Current model: every field user just creates their own local site (or the lead
-does) — the 7 default systems auto-seed identically for everyone regardless, so
+does) — the default systems auto-seed identically for everyone regardless, so
 no pre-sync is needed for the common case. Consequence to remember: the
 lead names the assessment for real (Name + Site code) as a step in **MergeScreen**,
 overriding whatever individual bundles were locally called.

@@ -10,10 +10,12 @@ Today, five people photograph the same nameplates, dump everything unlabeled int
 the assessment folder, and nobody can tell which motor serves what. Site Collect
 fixes that with **systems and observations**:
 
-- **Systems** are high-level categories — Airside, Cooling, Heating, Controls,
-  Compressed Air, Production, Misc (+ any a device adds). Each device toggles
-  the ones its site has; the built-in seven auto-seed identically everywhere,
-  so no pre-visit syncing is needed.
+- **Systems** are high-level categories, seeded by facility type chosen when a
+  site is created. Commercial: Airside, Waterside, Controls/BAS, Lighting,
+  Compressed Air, Misc. Industrial: Process Heating, Process Cooling,
+  Compressed Air, Lighting, HVAC, Misc. (+ any a device adds.) Each device
+  toggles the ones its site has; the defaults seed identically everywhere, so
+  no pre-visit syncing is needed.
 - An **observation** is one thing you document: a name ("Chiller 1"), an optional location
   ("Mechanical Room 2"), a note ("equipment purpose and observations"), and one or more photos (wide shot +
   nameplate, say). It's filed under a system.
