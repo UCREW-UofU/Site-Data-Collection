@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import type { MouseEvent, ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { IconButton } from './kit'
 import {
   ChevronLeftIcon,
@@ -10,11 +10,17 @@ export function TopBar({
   subtitle,
   back,
   right,
+  logoTo = '/assessments',
+  onLogoClick,
 }: {
   title: string
   subtitle?: string
   back?: string | (() => void)
   right?: ReactNode
+  /** Where the U-CREW logo goes. Defaults to the assessments list. */
+  logoTo?: string
+  /** Called before the logo navigates; call preventDefault() to stay put. */
+  onLogoClick?: (e: MouseEvent<HTMLAnchorElement>) => void
 }) {
   const navigate = useNavigate()
   const goBack = () => {
@@ -25,9 +31,9 @@ export function TopBar({
   return (
     <header className="pt-safe sticky top-0 z-30 border-t-4 border-t-brand-500 border-b border-b-[var(--border)] bg-[var(--surface)]/95 backdrop-blur">
       <div className="flex min-h-14 items-center gap-2 px-3 sm:gap-4 sm:px-4">
-        <div className="shrink-0 rounded bg-white p-1">
+        <Link to={logoTo} onClick={onLogoClick} aria-label="U-CREW home" className="shrink-0 rounded bg-white p-1">
           <img src={`${import.meta.env.BASE_URL}ucrew-logo.svg`} width="193" height="44" alt="U-CREW — The University of Utah" className="h-6 w-auto sm:h-7" />
-        </div>
+        </Link>
         <div className="mx-auto flex min-w-0 max-w-3xl flex-1 items-center gap-1 sm:gap-2">
         {back !== undefined && (
           <IconButton onClick={goBack} aria-label="Back">

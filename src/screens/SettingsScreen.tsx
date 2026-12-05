@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useSettings } from '@/app/settings'
 import { formatBytes } from '@/lib/format'
 import { getStorageInfo, requestPersistentStorage, type StorageInfo } from '@/lib/storage'
@@ -9,6 +10,7 @@ import { useToast } from '@/ui/toast'
 export function SettingsScreen() {
   const { settings, update } = useSettings()
   const toast = useToast()
+  const navigate = useNavigate()
   // `?? ''` guards devices whose settings row predates a field — belt and
   // suspenders alongside the backfill in db.ts's getSettings().
   const [name, setName] = useState(settings.personName ?? '')
@@ -21,11 +23,12 @@ export function SettingsScreen() {
   const saveIdentity = async () => {
     await update({ personName: name.trim() })
     toast.show('Saved')
+    navigate('/')
   }
   const identityDirty = name.trim() !== (settings.personName ?? '')
 
   return (
-    <Page topBar={<TopBar title="Profile" back="/" />}>
+    <Page topBar={<TopBar title="Profile" back="/" logoTo="/" />}>
       <div className="flex flex-col gap-4">
         <Card className="p-4">
           <h2 className="mb-2 text-sm font-semibold">You</h2>
