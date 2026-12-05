@@ -91,7 +91,6 @@ function CreateSiteSheet({
   onCreated: (siteId: string) => void
 }) {
   const [name, setName] = useState('')
-  const [code, setCode] = useState('')
   const [address, setAddress] = useState('')
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
   const [facilityType, setFacilityType] = useState<FacilityType>('commercial')
@@ -100,18 +99,17 @@ function CreateSiteSheet({
   const reset = () => {
     setFacilityType('commercial')
     setName('')
-    setCode('')
     setAddress('')
     setDate(new Date().toISOString().slice(0, 10))
   }
 
   const submit = async () => {
-    if (!name.trim() && !code.trim()) return
+    if (!name.trim()) return
     setBusy(true)
     try {
       const site = await createSite({
         name,
-        code: code.trim() || name.trim(),
+        code: name.trim(),
         address,
         assessmentDate: date || null,
         facilityType,
@@ -134,7 +132,7 @@ function CreateSiteSheet({
           variant="primary"
           size="lg"
           className="w-full"
-          disabled={busy || (!name.trim() && !code.trim())}
+          disabled={busy || !name.trim()}
           onClick={submit}
         >
           Create site
@@ -168,17 +166,12 @@ function CreateSiteSheet({
         </fieldset>
         <TextField
           label="Building / site name"
-          placeholder="Chemistry Building"
+          placeholder={
+            facilityType === 'industrial' ? 'UU00XX - facility name' : 'BP00XX - facility name'
+          }
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoFocus
-        />
-        <TextField
-          label="Site code"
-          hint="Used for the export folder. Grant prefix + year + short name."
-          placeholder="UU-2026-ChemBldg"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
         />
         <TextField
           label="Address (optional)"
@@ -227,10 +220,11 @@ function SiteGroup({
                       {formatDate(s.assessmentDate ?? s.createdAt)}
                     </span>
                   </div>
-                  <div className="mt-0.5 truncate text-sm text-[var(--text-3)]">
-                    {s.code}
-                    {s.address ? ` · ${s.address}` : ''}
-                  </div>
+                  {(s.code !== s.name && s.code) || s.address ? (
+                    <div className="mt-0.5 truncate text-sm text-[var(--text-3)]">
+                      {[s.code !== s.name ? s.code : '', s.address].filter(Boolean).join(' · ')}
+                    </div>
+                  ) : null}
                   {info && (
                     <div
                       className={`mt-2 text-xs font-medium ${
