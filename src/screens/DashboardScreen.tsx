@@ -1,7 +1,8 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useObservations, useSite, useSystems } from '@/app/queries'
+import { useObservations, useSite, useSiteExportStatus, useSystems } from '@/app/queries'
 import { useObservationPhotosMap } from '@/app/observationThumbs'
-import { formatDateTime, plural } from '@/lib/format'
+import { EXPORT_STATE_LABEL, needsExport } from '@/lib/exportStatus'
+import { formatDate, formatDateTime, plural } from '@/lib/format'
 import { Button, Card, EmptyState, IconButton } from '@/ui/kit'
 import { Page, TopBar } from '@/ui/nav'
 import { Thumb } from '@/ui/Thumb'
@@ -14,6 +15,7 @@ export function DashboardScreen() {
   const systems = useSystems(siteId)
   const thumbs = useObservationPhotosMap(observations)
   const navigate = useNavigate()
+  const exportInfo = useSiteExportStatus()?.get(siteId)
   // Editing notes must not move an older entry above a newly recorded one.
   const newest = [...(observations ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
 
@@ -25,6 +27,12 @@ export function DashboardScreen() {
         <Button variant="primary" size="lg" onClick={() => navigate(`/sites/${siteId}/board`)}><PlusIcon width={20} height={20} /> Make observation</Button>
         <Button variant="secondary" size="lg" onClick={() => navigate(`/sites/${siteId}/export`)}><ExportIcon width={20} height={20} /> Export to lead</Button>
       </div>
+      {exportInfo && exportInfo.state !== 'empty' && (
+        <p className={`-mt-3 mb-5 text-center text-xs font-medium ${needsExport(exportInfo.state) ? 'text-brand-500' : 'text-[var(--text-3)]'}`}>
+          {EXPORT_STATE_LABEL[exportInfo.state]}
+          {exportInfo.state === 'exported' && exportInfo.lastExportedAt ? ` ${formatDate(exportInfo.lastExportedAt)}` : ''}
+        </p>
+      )}
       <div className="mb-3 flex items-center justify-between gap-3">
         <h1 className="text-lg font-semibold">Recorded log</h1>
         {observations && <span className="text-xs text-[var(--text-3)]">{observations.length} {observations.length === 1 ? 'entry' : 'entries'} · newest first</span>}

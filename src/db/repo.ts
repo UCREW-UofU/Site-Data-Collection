@@ -3,6 +3,7 @@ import { DEFAULT_SYSTEMS, normalizeSystemName } from '@/lib/systems'
 import { db, getSettings } from './db'
 import type { Observation, Photo, Site, System } from './types'
 import { SCHEMA_VERSION } from './types'
+import { computeExportStatus, type SiteExportInfo } from '@/lib/exportStatus'
 
 const now = () => new Date().toISOString()
 const who = async () => {
@@ -269,40 +270,8 @@ export const listSitePhotos = (siteId: string) =>
 
 /* --------------------------- export status ---------------------------- */
 
-export type ExportState = 'empty' | 'never' | 'changed' | 'exported'
-
-export interface SiteExportInfo {
-  state: ExportState
-  observationCount: number
-  lastExportedAt?: string
-}
-
-/** Per-site export status: "never" = has observations, never exported;
- *  "changed" = something was recorded or edited after the last export. */
+/** Per-site export status for the assessments list (see lib/exportStatus). */
 export async function siteExportStatus(): Promise<Map<string, SiteExportInfo>> {
   const [sites, observations] = await Promise.all([db.sites.toArray(), db.observations.toArray()])
-  const latest = new Map<string, { count: number; updatedAt: string }>()
-  for (const o of observations) {
-    const t = o.updatedAt || o.createdAt
-    const cur = latest.get(o.siteId)
-    latest.set(o.siteId, {
-      count: (cur?.count ?? 0) + 1,
-      updatedAt: cur && cur.updatedAt > t ? cur.updatedAt : t,
-    })
-  }
-  const out = new Map<string, SiteExportInfo>()
-  for (const s of sites) {
-    const l = latest.get(s.id)
-    const count = l?.count ?? 0
-    const state: ExportState =
-      count === 0
-        ? 'empty'
-        : !s.lastExportedAt
-          ? 'never'
-          : l!.updatedAt > s.lastExportedAt
-            ? 'changed'
-            : 'exported'
-    out.set(s.id, { state, observationCount: count, lastExportedAt: s.lastExportedAt })
-  }
-  return out
+  return computeExportStatus(sites, observations)
 }

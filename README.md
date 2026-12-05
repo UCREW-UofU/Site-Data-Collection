@@ -66,6 +66,14 @@ npm run build && npm run preview   # test the PWA / service worker
 
 In dev, `window.sc` exposes `seed()` / `wipe()` / the Dexie handle for quick testing.
 
+## Using the app
+
+1. Open the app. **Go to assessments** (big button) to collect; **Merge (leads)** is the small corner button; the person icon is your **Profile** (set your name once).
+2. Create or open an assessment. The **dashboard** shows what you've recorded and whether it's been exported.
+3. **Make observation**: pick a system, name the equipment, add photos and notes.
+4. **Export to lead** produces one ZIP. Send it to the lead; don't unzip it.
+5. Leads: **Merge** all ZIPs into one organized folder plus `index.xlsx` (steps are on that screen).
+
 ## How it works
 
 - **All data is local.** Photos + metadata live in IndexedDB on each device. The

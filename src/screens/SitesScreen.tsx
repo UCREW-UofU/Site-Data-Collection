@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSiteExportStatus, useSites } from '@/app/queries'
 import { useSettings } from '@/app/settings'
-import { createSite, type SiteExportInfo } from '@/db/repo'
+import { createSite } from '@/db/repo'
+import { EXPORT_STATE_LABEL, needsExport, type SiteExportInfo } from '@/lib/exportStatus'
 import type { Site } from '@/db/types'
 import { formatDate } from '@/lib/format'
 import { plural } from '@/lib/format'
@@ -166,13 +167,6 @@ function CreateSiteSheet({
   )
 }
 
-const STATUS_LABEL: Record<SiteExportInfo['state'], string> = {
-  empty: 'No observations yet',
-  never: 'Not exported yet',
-  changed: 'Changes since last export',
-  exported: 'Exported',
-}
-
 function SiteGroup({
   title,
   hint,
@@ -211,12 +205,12 @@ function SiteGroup({
                   {info && (
                     <div
                       className={`mt-2 text-xs font-medium ${
-                        info.state === 'never' || info.state === 'changed'
+                        needsExport(info.state)
                           ? 'text-brand-500'
                           : 'text-[var(--text-3)]'
                       }`}
                     >
-                      {STATUS_LABEL[info.state]}
+                      {EXPORT_STATE_LABEL[info.state]}
                       {info.state === 'exported' && info.lastExportedAt
                         ? ` ${formatDate(info.lastExportedAt)}`
                         : ''}

@@ -112,6 +112,22 @@ export function MergeScreen() {
   return (
     <Page topBar={<TopBar title="Merge team bundles" back="/" />}>
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
+        <Card className="p-4">
+          <h2 className="text-sm font-semibold">How merging works</h2>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[var(--text-2)]">
+            <li>
+              Collect every teammate's <span className="font-mono">.sitecollect.zip</span> from
+              their <strong>Export to lead</strong> button. Keep them zipped.
+            </li>
+            <li>Choose or drop all the files below.</li>
+            <li>Name the assessment (name and site code).</li>
+            <li>Generate. You get one organized folder of photos plus an <span className="font-mono">index.xlsx</span>.</li>
+          </ol>
+          <p className="mt-2 text-xs text-[var(--text-3)]">
+            Best on a desktop or laptop. Nothing is uploaded; it all runs in this browser.
+          </p>
+        </Card>
+
         <input
           ref={fileRef}
           type="file"
