@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react'
-import { MultiPhotoCamera } from '@/ui/MultiPhotoCamera'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useSystem } from '@/app/queries'
 import { useSettings } from '@/app/settings'
@@ -9,7 +8,9 @@ import { plural } from '@/lib/format'
 import { Banner, Button, TextArea, TextField } from '@/ui/kit'
 import { Page, TopBar } from '@/ui/nav'
 import { Thumb } from '@/ui/Thumb'
-import { AlertIcon, CameraIcon, XIcon } from '@/ui/icons'
+import { AlertIcon, XIcon } from '@/ui/icons'
+import { AddPhotoControls } from '@/ui/AddPhotoControls'
+import { PhotoViewer } from '@/ui/PhotoViewer'
 import { useToast } from '@/ui/toast'
 import { systemObservationExample } from '@/lib/systems'
 
@@ -20,8 +21,7 @@ export function NewObservationScreen() {
   const { settings } = useSettings()
   const toast = useToast()
   const navigate = useNavigate()
-  const fileRef = useRef<HTMLInputElement>(null)
-  const [cameraOpen, setCameraOpen] = useState(false)
+  const [viewing, setViewing] = useState<number | null>(null)
 
   const [photos, setPhotos] = useState<CapturedPhoto[]>([])
   const [name, setName] = useState('')
@@ -29,23 +29,15 @@ export function NewObservationScreen() {
   const [busy, setBusy] = useState(false)
   const [processing, setProcessing] = useState(false)
 
-  const onFiles = async (files: FileList) => {
-    setProcessing(true)
-    try {
-      for (const file of Array.from(files)) {
-        const shot = await capturePhoto(file, settings)
-        setPhotos((p) => [...p, shot])
-      }
-    } catch (err) {
-      console.error(err)
-      toast.show('Could not read that photo', 'error')
-    } finally {
-      setProcessing(false)
-      if (fileRef.current) fileRef.current.value = ''
-    }
+  const addFile = async (file: File) => {
+    const shot = await capturePhoto(file, settings)
+    setPhotos((previous) => [...previous, { ...shot, capturedAt: shot.capturedAt ?? new Date(file.lastModified).toISOString() }])
   }
 
-  const removeAt = (i: number) => setPhotos((p) => p.filter((_, j) => j !== i))
+  const removeAt = (i: number) => {
+    setViewing(null)
+    setPhotos((p) => p.filter((_, j) => j !== i))
+  }
 
   const save = async () => {
     if (!name.trim() || processing || busy) return
@@ -92,20 +84,8 @@ export function NewObservationScreen() {
         />
       }
     >
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        multiple
-        className="hidden"
-        onChange={(e) => e.target.files?.length && onFiles(e.target.files)}
-      />
-
         <div className="flex flex-col gap-4">
-          <Button variant="primary" size="lg" onClick={() => setCameraOpen(true)} disabled={processing || busy}>
-            <CameraIcon width={20} height={20} /> {processing ? 'Processing photos…' : 'Add photos'}
-          </Button>
+          <AddPhotoControls onFile={addFile} onProcessingChange={setProcessing} disabled={busy} />
           {photos.length > 0 && <div>
             <p className="mb-1.5 text-[13px] font-medium text-[var(--text-2)]">
               {plural(photos.length, 'photo')}
@@ -114,7 +94,9 @@ export function NewObservationScreen() {
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
               {photos.map((p, i) => (
                 <div key={i} className="relative aspect-square">
-                  <Thumb blob={p.thumb ?? p.image} className="h-full w-full" alt="" />
+                  <button type="button" onClick={() => setViewing(i)} className="block h-full w-full" aria-label={`View photo ${i + 1}`}>
+                    <Thumb blob={p.thumb ?? p.image} className="h-full w-full" alt="" />
+                  </button>
                   <button
                     onClick={() => removeAt(i)}
                     className="absolute right-1 top-1 rounded-full bg-black/55 p-1 text-white backdrop-blur-sm"
@@ -168,14 +150,9 @@ export function NewObservationScreen() {
             </Button>
           </div>
         </div>
-      {cameraOpen && <MultiPhotoCamera
-        onPhoto={async (file) => {
-          const shot = await capturePhoto(file, settings)
-          setPhotos((previous) => [...previous, { ...shot, capturedAt: new Date(file.lastModified).toISOString() }])
-        }}
-        onDone={() => setCameraOpen(false)}
-        onFallback={() => { setCameraOpen(false); fileRef.current?.click() }}
-      />}
+      {viewing !== null && photos[viewing] && (
+        <PhotoViewer blob={photos[viewing].image} title={`Photo ${viewing + 1} of ${photos.length}`} onClose={() => setViewing(null)} />
+      )}
     </Page>
   )
 }

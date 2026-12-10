@@ -75,7 +75,7 @@ describe('continuous camera', () => {
     getUserMedia.mockRejectedValue(new Error('Permission denied'))
     const { onFallback } = await mount()
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('permission denied')
-    await act(async () => button('Use phone camera / choose photos').click())
+    await act(async () => button('Use phone camera app').click())
     expect(onFallback).toHaveBeenCalledTimes(1)
   })
 
@@ -96,5 +96,72 @@ describe('continuous camera', () => {
     await act(async () => root.unmount())
     await act(async () => resolveCamera(camera))
     expect(stop).toHaveBeenCalledTimes(1)
+  })
+
+  describe('flip camera', () => {
+    const facingOf = (call: number) => getUserMedia.mock.calls[call][0].video.facingMode.ideal
+
+    it('opens on the rear camera, then flips to the selfie camera and back, releasing each old stream', async () => {
+      const stopFront = vi.fn()
+      const stopRearAgain = vi.fn()
+      const front = { getTracks: () => [{ stop: stopFront, onended: null }], getVideoTracks: () => [] }
+      const rearAgain = { getTracks: () => [{ stop: stopRearAgain, onended: null }], getVideoTracks: () => [] }
+      getUserMedia.mockResolvedValueOnce(camera).mockResolvedValueOnce(front).mockResolvedValueOnce(rearAgain)
+      await mount()
+      expect(facingOf(0)).toBe('environment')
+
+      await act(async () => button('Flip camera').click())
+      expect(facingOf(1)).toBe('user')
+      expect(stop).toHaveBeenCalledTimes(1) // rear stream released before/while front starts
+      expect(container.querySelector('video')!.className).toContain('-scale-x-100') // selfie preview is mirrored
+
+      await act(async () => button('Flip camera').click())
+      expect(facingOf(2)).toBe('environment')
+      expect(stopFront).toHaveBeenCalledTimes(1)
+      expect(container.querySelector('video')!.className).not.toContain('-scale-x-100')
+
+      await act(async () => root.unmount())
+      expect(stopRearAgain).toHaveBeenCalledTimes(1)
+    })
+
+    it('disables shooting until the flipped camera is ready, then still saves photos', async () => {
+      const { onPhoto } = await mount()
+      await act(async () => button('Flip camera').click())
+      expect(button('Take photo').disabled).toBe(true)
+      await act(async () => container.querySelector('video')!.dispatchEvent(new Event('loadeddata')))
+      await act(async () => button('Take photo').click())
+      expect(onPhoto).toHaveBeenCalledTimes(1)
+      expect(container.textContent).toContain('1 photo added')
+    })
+
+    it('hides Flip on a non-touch device with only one camera', async () => {
+      const enumerateDevices = vi.fn().mockResolvedValue([{ kind: 'videoinput' }, { kind: 'audioinput' }])
+      vi.stubGlobal('navigator', { mediaDevices: { getUserMedia, enumerateDevices }, maxTouchPoints: 0 })
+      await mount()
+      expect(button('Flip camera')).toBeUndefined()
+    })
+
+    it('keeps Flip on a phone even if the browser lists only one camera before choosing', async () => {
+      const enumerateDevices = vi.fn().mockResolvedValue([{ kind: 'videoinput' }])
+      vi.stubGlobal('navigator', { mediaDevices: { getUserMedia, enumerateDevices }, maxTouchPoints: 5 })
+      await mount()
+      expect(button('Flip camera')).toBeDefined()
+    })
+
+    it('keeps Flip when the device has front and rear cameras', async () => {
+      const enumerateDevices = vi.fn().mockResolvedValue([{ kind: 'videoinput' }, { kind: 'videoinput' }])
+      vi.stubGlobal('navigator', { mediaDevices: { getUserMedia, enumerateDevices } })
+      await mount()
+      expect(button('Flip camera')).toBeDefined()
+    })
+
+    it('does not leak the old stream when flipped before the first camera arrives', async () => {
+      let resolveFirst!: (value: typeof camera) => void
+      getUserMedia.mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve }))
+      await act(async () => root.render(createElement(MultiPhotoCamera, { onPhoto: vi.fn(), onDone: vi.fn(), onFallback: vi.fn() })))
+      await act(async () => button('Flip camera').click())
+      await act(async () => resolveFirst(camera))
+      expect(stop).toHaveBeenCalledTimes(1) // the late rear stream is stopped, not shown
+    })
   })
 })

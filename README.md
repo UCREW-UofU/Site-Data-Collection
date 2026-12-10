@@ -44,16 +44,18 @@ handling, storage limits, PWA install).
 
 ## Develop
 
-**Make observation → Choose system → Observation form.** Start with name,
-location and notes, and optionally tap **Add photos** to open the in-app camera.
-An entry can be saved without photos. Take multiple shots, then tap **Done** to
-return to the entry. The same camera is used when adding photos to an existing
-entry. Camera access requires permission and HTTPS (or localhost). If unavailable,
-use **Use phone camera / choose photos** for the existing file-picker workflow.
-Shots are captured from the camera video stream and processed locally; maximum
-resolution, autofocus and detail vary by browser/device. For difficult nameplates,
-the native camera may give better results. New-entry photos are saved with the
-observation; photos added to an existing entry are saved as each shot completes.
+**Make observation → Choose system → Observation form.** Enter a name and notes,
+then add photos with either button: **Take photo** opens the in-app camera
+(several shots in a row, **Flip camera** switches rear ↔ selfie, **Done** returns
+to the entry) or **Upload photo** picks one or more existing photos from the
+camera roll / files. Tap any photo to open the viewer: pinch to zoom, drag to pan,
+double-tap to zoom in/out (mouse wheel on desktop). An entry can be saved without
+photos. The same two buttons appear when editing an existing entry. Camera access
+requires permission and HTTPS (or localhost); if the in-app camera can't start,
+**Use phone camera app** hands off to the phone's own camera. Shots are captured
+from the camera video stream and processed locally; resolution, autofocus and
+detail vary by browser/device. New-entry photos are saved with the observation;
+photos added to an existing entry are saved as each one completes.
 Real-device iPhone/Android camera quality and permission behavior still need QA.
 
 ```bash
