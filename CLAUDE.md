@@ -111,3 +111,19 @@ from inside a site (`logoTo` prop; Profile, Merge and the list itself pass `/`).
 (non-cancelled) export; a site is "changed" if any observation's `updatedAt` is
 newer. Never hard-code root-relative asset paths — use `import.meta.env.BASE_URL`
 (the app is served under `/Site-Data-Collection/` on GitHub Pages).
+
+## Photo capture & viewing (Dec 2026)
+
+- `src/ui/AddPhotoControls.tsx` is the one place photos get added (New + Detail screens):
+  **Take photo** → `MultiPhotoCamera`; **Upload photo** → hidden `<input type=file multiple>` with
+  **no `capture` attribute** (that's what makes phones offer the camera roll — adding `capture`
+  forces the camera). A second hidden input *with* `capture="environment"` is only the "Use phone
+  camera app" fallback. Callers pass `onFile(file)`; it's called once per photo.
+- `MultiPhotoCamera` has a `facing` state (`environment` default / `user`); changing it restarts the
+  stream (old tracks stopped). Selfie preview is mirrored with CSS only; saved photos are never
+  mirrored. Flip is hidden only on non-touch devices that report a single camera.
+- `PhotoViewer` is pointer-event based (`touch-action: none`): pinch, one-finger pan, double-tap,
+  wheel. All math is pure and unit-tested in `src/lib/zoom.ts`. Photo `<img>` carries `data-scale`
+  for tests.
+- Verified headless (CDP touch events + Chromium fake camera); real iPhone/Android pinch + flip
+  still need a hands-on check.
