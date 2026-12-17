@@ -115,10 +115,13 @@ newer. Never hard-code root-relative asset paths — use `import.meta.env.BASE_U
 ## Photo capture & viewing (Dec 2026)
 
 - `src/ui/AddPhotoControls.tsx` is the one place photos get added (New + Detail screens):
-  **Take photo** → `MultiPhotoCamera`; **Upload photo** → hidden `<input type=file multiple>` with
-  **no `capture` attribute** (that's what makes phones offer the camera roll — adding `capture`
-  forces the camera). A second hidden input *with* `capture="environment"` is only the "Use phone
-  camera app" fallback. Callers pass `onFile(file)`; it's called once per photo.
+  **Take photo** → hidden `<input capture="environment">` = the phone's own camera app (default since
+  Dec 17 2026: noticeably better quality than the in-app stream; one photo per launch);
+  **Upload photo** → hidden `<input type=file multiple>` with **no `capture` attribute** (that's what
+  makes phones offer the camera roll — adding `capture` forces the camera); small **Multi-shot
+  camera** link → `MultiPhotoCamera` (in-app live camera, lower quality). Callers pass
+  `onFile(file)`; it's called once per photo. Known risk: on low-memory Android phones the browser
+  tab can be killed while the camera app is in front, losing an unsaved New-observation draft.
 - `MultiPhotoCamera` has a `facing` state (`environment` default / `user`); changing it restarts the
   stream (old tracks stopped). Selfie preview is mirrored with CSS only; saved photos are never
   mirrored. Flip is hidden only on non-touch devices that report a single camera.
