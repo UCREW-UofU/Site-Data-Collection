@@ -72,7 +72,7 @@ export function ExportScreen() {
   // Step 2a (iPhone/iPad): native share sheet -> OneDrive.
   const share = async () => {
     if (!prepared) return
-    const how = await shareFile(prepared.blob, prepared.filename, `${site?.code ?? 'Site'} — bundle`)
+    const how = await shareFile(prepared.blob, prepared.filename)
     if (how === 'cancelled') {
       toast.show('Not shared — not marked as exported')
     } else if (how === 'shared') {

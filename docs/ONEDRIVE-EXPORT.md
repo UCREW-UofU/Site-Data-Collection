@@ -19,7 +19,8 @@ Destination for every ZIP: **UCREW → Assessment file** (OneDrive / SharePoint)
 | iPhone / iPad | Dashboard → **Export bundle** → **1. Prepare bundle** → **2. Share to OneDrive** → choose OneDrive → pick **UCREW → Assessment file** → Upload |
 | Android | **1. Prepare bundle** → **2. Save ZIP to phone** → open OneDrive → **+** → **Upload** → pick the ZIP (Downloads) → **UCREW → Assessment file** → tap **I uploaded it** in the app |
 
-- **Don't unzip** the file.
+- The file is named **First name - Site name.zip** (first name from your Profile). **Don't unzip** it.
+- Two students with the same first name on the same site would overwrite each other in OneDrive — if that happens, put a last initial in your Profile name (e.g. "Ben S").
 - Re-exporting the same site is fine; the lead's merge keeps only your newest file.
 - iPhone marks the site "exported" once the share sheet completes — still open OneDrive and check the file arrived.
 - If OneDrive isn't in the iPhone share sheet, use **Save to Files** → OneDrive folder, or upload from the OneDrive app.
