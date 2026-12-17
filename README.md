@@ -45,13 +45,15 @@ handling, storage limits, PWA install).
 ## Develop
 
 **Make observation → Choose system → Observation form.** Enter a name and notes,
-then add photos with either button: **Take photo** opens the in-app camera
-(several shots in a row, **Flip camera** switches rear ↔ selfie, **Done** returns
-to the entry) or **Upload photo** picks one or more existing photos from the
-camera roll / files. Tap any photo to open the viewer: pinch to zoom, drag to pan,
+then add photos: **Take photo** opens the phone's own camera app (best quality — HDR,
+night mode, autofocus; one photo per launch), **Upload photo** picks one or many
+existing photos from the camera roll / files (fastest for a big batch: shoot in the
+Camera app, then add them all at once), and **Multi-shot camera** is the in-app
+live camera for rapid-fire shots (lower quality; has a **Flip camera** rear ↔ selfie
+button). Tap any photo to open the viewer: pinch to zoom, drag to pan,
 double-tap to zoom in/out (mouse wheel on desktop). An entry can be saved without
-photos. The same two buttons appear when editing an existing entry. Camera access
-requires permission and HTTPS (or localhost); if the in-app camera can't start,
+photos. The same buttons appear when editing an existing entry. The in-app camera
+needs camera permission and HTTPS (or localhost); if it can't start,
 **Use phone camera app** hands off to the phone's own camera. Shots are captured
 from the camera video stream and processed locally; resolution, autofocus and
 detail vary by browser/device. New-entry photos are saved with the observation;
