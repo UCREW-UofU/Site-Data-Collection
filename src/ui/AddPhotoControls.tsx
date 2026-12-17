@@ -11,11 +11,13 @@ import { useToast } from './toast'
  *  - Multi-shot camera: our in-app live camera (several shots in a row, rear/selfie flip),
  *    which is lower quality because it records from the video stream.
  *  `onFile` is called once per photo, in order. */
-export function AddPhotoControls({ onFile, onProcessingChange, successMessage, disabled = false, size = 'lg' }: {
+export function AddPhotoControls({ onFile, onProcessingChange, successMessage, photoCount = 0, disabled = false, size = 'lg' }: {
   onFile: (file: File) => Promise<void>
   onProcessingChange?: (processing: boolean) => void
   /** Toast shown after a batch is uploaded or shot with the phone camera app. */
   successMessage?: string
+  /** Photos already on this entry; once there is one, the camera button reads "Take another". */
+  photoCount?: number
   disabled?: boolean
   size?: 'md' | 'lg'
 }) {
@@ -75,7 +77,7 @@ export function AddPhotoControls({ onFile, onProcessingChange, successMessage, d
       />
       <div className="grid grid-cols-2 gap-2">
         <Button variant="primary" size={size} onClick={() => nativeRef.current?.click()} disabled={off}>
-          <CameraIcon width={20} height={20} /> Take photo
+          <CameraIcon width={20} height={20} /> {photoCount > 0 ? 'Take another' : 'Take photo'}
         </Button>
         <Button variant="secondary" size={size} onClick={() => uploadRef.current?.click()} disabled={off}>
           <ImageIcon width={20} height={20} /> Upload photo
@@ -84,6 +86,9 @@ export function AddPhotoControls({ onFile, onProcessingChange, successMessage, d
       <Button variant="ghost" size="md" onClick={() => setCameraOpen(true)} disabled={off} className="-mt-1 self-center">
         Multi-shot camera (lower quality)
       </Button>
+      <p className="text-center text-xs text-[var(--text-3)]">
+        The camera takes one photo per tap and every photo is added to this entry. For several at once, shoot them in your Camera app, then tap Upload photo and select them all.
+      </p>
       {processing && <p role="status" className="-mt-1 text-center text-sm text-[var(--text-2)]">Processing photos…</p>}
       {cameraOpen && (
         <MultiPhotoCamera

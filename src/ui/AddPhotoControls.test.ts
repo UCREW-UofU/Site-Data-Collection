@@ -26,11 +26,11 @@ afterEach(async () => {
   vi.clearAllMocks()
 })
 
-const button = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim().includes(text))!
+const button = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim().includes(text))
 const input = (id: string) => container.querySelector<HTMLInputElement>(`[data-testid=${id}]`)!
 
-async function mount(onFile = vi.fn().mockResolvedValue(undefined)) {
-  await act(async () => root.render(createElement(ToastProvider, null, createElement(AddPhotoControls, { onFile }))))
+async function mount(onFile = vi.fn().mockResolvedValue(undefined), photoCount = 0) {
+  await act(async () => root.render(createElement(ToastProvider, null, createElement(AddPhotoControls, { onFile, photoCount }))))
   return onFile
 }
 
@@ -39,7 +39,7 @@ describe('AddPhotoControls', () => {
     await mount()
     const clicked = vi.fn()
     input('native-camera-input').addEventListener('click', clicked)
-    await act(async () => button('Take photo').click())
+    await act(async () => button('Take photo')!.click())
     expect(clicked).toHaveBeenCalledTimes(1)
     expect(getUserMedia).not.toHaveBeenCalled()
     expect(document.querySelector('dialog')).toBeNull()
@@ -56,13 +56,13 @@ describe('AddPhotoControls', () => {
     await mount()
     const clicked = vi.fn()
     input('upload-input').addEventListener('click', clicked)
-    await act(async () => button('Upload photo').click())
+    await act(async () => button('Upload photo')!.click())
     expect(clicked).toHaveBeenCalledTimes(1)
   })
 
   it('Multi-shot camera is still available as the secondary option', async () => {
     await mount()
-    await act(async () => button('Multi-shot camera').click())
+    await act(async () => button('Multi-shot camera')!.click())
     expect(getUserMedia).toHaveBeenCalledTimes(1)
     expect(document.querySelector('dialog')).not.toBeNull()
   })
@@ -73,5 +73,14 @@ describe('AddPhotoControls', () => {
     Object.defineProperty(input('native-camera-input'), 'files', { configurable: true, value: [file] })
     await act(async () => input('native-camera-input').dispatchEvent(new Event('change', { bubbles: true })))
     expect(onFile).toHaveBeenCalledWith(file)
+  })
+
+  it('says "Take another" once the entry has a photo, and still opens the phone camera', async () => {
+    await mount(undefined, 2)
+    expect(button('Take photo')).toBeUndefined()
+    const clicked = vi.fn()
+    input('native-camera-input').addEventListener('click', clicked)
+    await act(async () => button('Take another')!.click())
+    expect(clicked).toHaveBeenCalledTimes(1)
   })
 })

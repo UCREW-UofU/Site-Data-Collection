@@ -85,7 +85,7 @@ export function NewObservationScreen() {
       }
     >
         <div className="flex flex-col gap-4">
-          <AddPhotoControls onFile={addFile} onProcessingChange={setProcessing} disabled={busy} />
+          <AddPhotoControls photoCount={photos.length} onFile={addFile} onProcessingChange={setProcessing} disabled={busy} />
           {photos.length > 0 && <div>
             <p className="mb-1.5 text-[13px] font-medium text-[var(--text-2)]">
               {plural(photos.length, 'photo')}
