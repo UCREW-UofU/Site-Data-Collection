@@ -30,7 +30,6 @@ export function ObservationDetailScreen() {
   const navigate = useNavigate()
 
   const [name, setName] = useState('')
-  const [location, setLocation] = useState('')
   const [note, setNote] = useState('')
   const [nameplate, setNameplate] = useState<Nameplate | undefined>()
   const [systemId, setSystemId] = useState('')
@@ -43,7 +42,6 @@ export function ObservationDetailScreen() {
   useEffect(() => {
     if (observation && !loaded) {
       setName(observation.name)
-      setLocation(observation.location ?? '')
       setNote(observation.note)
       setNameplate(observation.nameplate)
       setSystemId(observation.systemId)
@@ -68,7 +66,6 @@ export function ObservationDetailScreen() {
 
   const dirty =
     name !== observation.name ||
-    location !== (observation.location ?? '') ||
     note !== observation.note ||
     JSON.stringify(nameplate) !== JSON.stringify(observation.nameplate) ||
     systemId !== observation.systemId
@@ -88,7 +85,7 @@ export function ObservationDetailScreen() {
     if (!name.trim()) return
     setBusy(true)
     try {
-      await updateObservation(observationId, { name: name.trim(), location, note: note.trim(), systemId, nameplate })
+      await updateObservation(observationId, { name: name.trim(), note: note.trim(), systemId, nameplate })
       toast.show('Saved')
       navigate(`/sites/${siteId}/dashboard`)
     } finally {
@@ -152,13 +149,6 @@ export function ObservationDetailScreen() {
           label="Name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-        />
-        <TextField
-          label="Location (optional)"
-          hint="Where this equipment is located. Applies to all photos in this entry."
-          placeholder="e.g. Mechanical Room 2 or Roof, north side"
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
         />
         {nameplate && <NameplateFields systemKey={systems.find((s) => s.id === systemId)?.defaultKey || ''} value={nameplate} onChange={setNameplate} />}
         <TextArea

@@ -91,7 +91,10 @@ schema (old records may still carry them; they're ignored).
 `wipe()`, `db`, `repo`, `bundle`, `merge`, `JSZip`, `ExcelJS`.
 
 
-## Location update (2026-10-22)
+## Location update (2026-10-22; input removed from all entry screens 2026-12-17)
+
+No screen lets users type a location any more (New and Detail forms both dropped it). The field stays in the
+schema, display, grouping and Excel so older records keep working; edits never overwrite it.
 
 `Observation.location?: string` is an optional, unindexed field. No IndexedDB
 schema change or data reset is needed; older v2 records/bundles treat missing
