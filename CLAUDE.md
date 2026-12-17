@@ -130,3 +130,18 @@ newer. Never hard-code root-relative asset paths — use `import.meta.env.BASE_U
   for tests.
 - Verified headless (CDP touch events + Chromium fake camera); real iPhone/Android pinch + flip
   still need a hands-on check.
+
+## Export to OneDrive (Dec 2026)
+
+- Destination name lives in `src/lib/exportTarget.ts` (`EXPORT_TARGET` = "UCREW → Assessment file");
+  use it in all UI copy. The app does NOT upload anywhere — students move the ZIP into that
+  OneDrive/SharePoint location themselves (no Graph/app registration).
+- `ExportScreen` is two taps: **1. Prepare bundle** (build ZIP, hold blob in state) then step 2 from a
+  fresh tap. `navigator.share` needs transient user activation, so it can't run after a slow build.
+- Step 2 splits on `canShareZip()` (`src/lib/download.ts`): iPhone/iPad → `shareFile` (share sheet;
+  `'shared'` marks the site exported, `'cancelled'` doesn't, `'failed'` falls back to download).
+  Android (UA sniff) → `downloadFile` + "Now upload it to OneDrive" steps + **I uploaded it** button
+  that marks exported. Reason: Chromium `canShare()` says true for files but `share()` rejects `.zip`.
+- Merge keeps only the LATEST export per `device.id|site.id` (`addBundles` in `src/lib/merge.ts`);
+  re-exports used to duplicate photos. Older/same-time files are skipped with a message.
+- "Export to lead" was renamed "Export bundle" everywhere.

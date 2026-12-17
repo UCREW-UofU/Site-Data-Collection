@@ -30,4 +30,5 @@ starts empty. Everyone must reinstall the PWA from the new URL.
 ## Removed
 
 "Email to lead" and its Cloudflare Pages Function were dropped. Use
-**Export my bundle** (share sheet / download) and send the ZIP to the lead.
+**Export bundle** (share sheet / download) and upload the ZIP to OneDrive →
+**UCREW → Assessment file** (see `docs/ONEDRIVE-EXPORT.md`).

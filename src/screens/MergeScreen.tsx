@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Site } from '@/db/types'
 import { SCHEMA_VERSION } from '@/db/types'
 import { saveOrShare } from '@/lib/download'
+import { EXPORT_TARGET } from '@/lib/exportTarget'
 import { formatBytes, plural } from '@/lib/format'
-import { buildOutputZip, loadBundles, mergeBundles, type MergeResult } from '@/lib/merge'
+import { addBundles, buildOutputZip, loadBundles, mergeBundles, type MergeResult } from '@/lib/merge'
 import type { ParsedBundle } from '@/lib/bundle'
 import { normalizeSystemName, type RenameRule } from '@/lib/systems'
 import { Banner, Button, Card, EmptyState, TextField } from '@/ui/kit'
@@ -56,25 +57,23 @@ export function MergeScreen() {
     if (!zips.length) return
     setLoading(true)
     setErrors([])
-    const loaded: ParsedBundle[] = []
+    const loaded: { bundle: ParsedBundle; fileName: string }[] = []
     const errs: string[] = []
     for (const f of zips) {
       try {
         const [b] = await loadBundles([f])
-        const key = (x: ParsedBundle) => x.manifest.device.id + x.manifest.exportedAt
-        if ([...bundles, ...loaded].some((x) => key(x) === key(b))) {
-          errs.push(`${f.name}: already loaded (same device + export time)`)
-        } else {
-          loaded.push(b)
-        }
+        loaded.push({ bundle: b, fileName: f.name })
       } catch (e) {
         errs.push((e as Error).message)
       }
     }
-    setBundles((prev) => [...prev, ...loaded])
-    setErrors(errs)
+    // Latest export per student + site wins, so re-exports never double-count photos.
+    const next = addBundles(bundles, loaded)
+    setBundles(next.bundles)
+    setErrors([...errs, ...next.skipped])
     setLoading(false)
-    if (loaded.length) toast.show(`Loaded ${plural(loaded.length, 'bundle')}`)
+    if (next.replaced.length) toast.show(next.replaced.join(' · '))
+    else if (loaded.length) toast.show(`Loaded ${plural(loaded.length, 'bundle')}`)
   }
 
   const generate = async () => {
@@ -116,8 +115,9 @@ export function MergeScreen() {
           <h2 className="text-sm font-semibold">How merging works</h2>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[var(--text-2)]">
             <li>
-              Collect every teammate's <span className="font-mono">.sitecollect.zip</span> from
-              their <strong>Export to lead</strong> button. Keep them zipped.
+              Download everyone's <span className="font-mono">.sitecollect.zip</span> from{' '}
+              <strong>{EXPORT_TARGET}</strong> (OneDrive/SharePoint). Keep them zipped. If a
+              student exported twice, the newest file replaces the older one.
             </li>
             <li>Choose or drop all the files below.</li>
             <li>Name the assessment (name and site code).</li>

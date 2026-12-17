@@ -368,3 +368,35 @@ export async function buildOutputZip(
   })
   return { blob, filename: `${code}__merged__${new Date().toISOString().slice(0, 10)}.zip` }
 }
+
+/** Add newly loaded bundles to the ones already loaded, keeping only the LATEST export per
+ *  device + site. A student who exports twice (say a partial export, then the full one) would
+ *  otherwise get every photo merged twice; the newer file already contains the older one's
+ *  data (including deletions). Pure: returns the new list plus messages for the UI. */
+export function addBundles(
+  existing: ParsedBundle[],
+  incoming: { bundle: ParsedBundle; fileName: string }[],
+): { bundles: ParsedBundle[]; replaced: string[]; skipped: string[] } {
+  const bundles = [...existing]
+  const replaced: string[] = []
+  const skipped: string[] = []
+  const keyOf = (b: ParsedBundle) => `${b.manifest.device.id}|${b.manifest.site?.id ?? ''}`
+  for (const { bundle, fileName } of incoming) {
+    const i = bundles.findIndex((x) => keyOf(x) === keyOf(bundle))
+    if (i < 0) {
+      bundles.push(bundle)
+      continue
+    }
+    const old = bundles[i]
+    const who = bundle.manifest.device.person || bundle.manifest.device.label
+    if (old.manifest.exportedAt === bundle.manifest.exportedAt) {
+      skipped.push(`${fileName}: already loaded (same device + export time)`)
+    } else if (old.manifest.exportedAt < bundle.manifest.exportedAt) {
+      bundles[i] = bundle
+      replaced.push(`${who}: using the newer export (${fileName}) instead of ${old.sourceName}`)
+    } else {
+      skipped.push(`${fileName}: skipped, ${who} already has a newer export loaded (${old.sourceName})`)
+    }
+  }
+  return { bundles, replaced, skipped }
+}
