@@ -144,7 +144,7 @@ export function ObservationDetailScreen() {
           </Card>
         ))}
 
-        <AddPhotoControls onFile={savePhoto} onProcessingChange={setProcessing} successMessage="Photo added" size="md" />
+        <AddPhotoControls photoCount={photos?.length ?? 0} onFile={savePhoto} onProcessingChange={setProcessing} successMessage="Photo added" size="md" />
       </div>
 
       <div className="flex flex-col gap-3">
