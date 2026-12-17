@@ -97,7 +97,7 @@ Pushing to `main` deploys automatically. See [`DEPLOY.md`](DEPLOY.md).
 ## Optional equipment location
 
 Location is stored locally with the observation and travels in each exported
-`.sitecollect.zip`. The merged `index.xlsx`
+export ZIP. The merged `index.xlsx`
 contains an Equipment sheet with a Location column and a Location row beside
 the photos on each system sheet. Blank values remain blank. With a location,
 photo folders and filenames include it. No database reset is needed.

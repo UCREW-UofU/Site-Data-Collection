@@ -87,7 +87,7 @@ export function MergeScreen() {
     setBuilding(true)
     try {
       const { blob, filename } = await buildOutputZip(finalResult)
-      await saveOrShare(blob, filename, 'Merged assessment photos')
+      await saveOrShare(blob, filename)
       toast.show(`Built ${filename} (${formatBytes(blob.size)})`)
     } catch (e) {
       console.error(e)
@@ -115,7 +115,7 @@ export function MergeScreen() {
           <h2 className="text-sm font-semibold">How merging works</h2>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[var(--text-2)]">
             <li>
-              Download everyone's <span className="font-mono">.sitecollect.zip</span> from{' '}
+              Download everyone's <span className="font-mono">.zip</span> from{' '}
               <strong>{EXPORT_TARGET}</strong> (OneDrive/SharePoint). Keep them zipped. If a
               student exported twice, the newest file replaces the older one.
             </li>
@@ -151,10 +151,10 @@ export function MergeScreen() {
         >
           <MergeIcon width={36} height={36} className="mx-auto text-[var(--text-3)]" />
           <p className="mt-2 text-sm text-[var(--text-2)]">
-            Drop every teammate's <span className="font-mono">.sitecollect.zip</span> here
+            Drop every teammate's <span className="font-mono">.zip</span> here
           </p>
           <p className="mt-2 text-sm text-[var(--text-2)]">
-            Select each teammate's original <span className="font-mono">.sitecollect.zip</span> file.
+            Select each teammate's original <span className="font-mono">.zip</span> file.
             {' '}<strong>Do not unzip first.</strong> Extracted folders won't work.
           </p>
           <Button variant="secondary" className="mt-3" onClick={() => fileRef.current?.click()}>
