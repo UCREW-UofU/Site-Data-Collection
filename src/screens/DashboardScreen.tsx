@@ -25,7 +25,7 @@ export function DashboardScreen() {
     } />}>
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
         <Button variant="primary" size="lg" onClick={() => navigate(`/sites/${siteId}/board`)}><PlusIcon width={20} height={20} /> Make observation</Button>
-        <Button variant="secondary" size="lg" onClick={() => navigate(`/sites/${siteId}/export`)}><ExportIcon width={20} height={20} /> Export to lead</Button>
+        <Button variant="secondary" size="lg" onClick={() => navigate(`/sites/${siteId}/export`)}><ExportIcon width={20} height={20} /> Export bundle</Button>
       </div>
       {exportInfo && exportInfo.state !== 'empty' && (
         <p className={`-mt-3 mb-5 text-center text-xs font-medium ${needsExport(exportInfo.state) ? 'text-brand-500' : 'text-[var(--text-3)]'}`}>
