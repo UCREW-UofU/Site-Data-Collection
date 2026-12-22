@@ -117,7 +117,8 @@ export function MergeScreen() {
             <li>
               Download everyone's <span className="font-mono">.zip</span> from{' '}
               <strong>{EXPORT_TARGET}</strong> (OneDrive/SharePoint). Keep them zipped. If a
-              student exported twice, the newest file replaces the older one.
+              student exported twice, the newest file replaces the older one. Include every
+              “(part 2)”, “(part 3)” file; parts are combined.
             </li>
             <li>Choose or drop all the files below.</li>
             <li>Name the assessment (name and site code).</li>
@@ -169,6 +170,17 @@ export function MergeScreen() {
             <div className="flex flex-col gap-1">
               {errors.map((e, i) => (
                 <span key={i}>{e}</span>
+              ))}
+            </div>
+          </Banner>
+        )}
+
+        {result && result.missing.length > 0 && (
+          <Banner tone="warn">
+            <AlertIcon width={18} height={18} className="mt-0.5 shrink-0" />
+            <div className="flex flex-col gap-1">
+              {result.missing.map((m) => (
+                <span key={m}>{m}</span>
               ))}
             </div>
           </Banner>

@@ -10,8 +10,11 @@ import {
   listSitePhotos,
   listSites,
   listSystems,
+  photoUsage,
   siteExportStatus,
 } from '@/db/repo'
+import { photoSpaceRatio } from '@/lib/photoSpace'
+import { getStorageInfo } from '@/lib/storage'
 
 export const useSites = () => useLiveQuery(() => listSites(), [], undefined)
 
@@ -59,3 +62,15 @@ export const useCountsBySystem = (siteId: string | undefined) =>
 
 export const useSiteExportStatus = () =>
   useLiveQuery(() => siteExportStatus(), [], undefined)
+
+/** Photo space on this phone; ratio is 0..1+ (see lib/photoSpace). */
+export const usePhotoSpace = () =>
+  useLiveQuery(
+    async () => {
+      const usage = await photoUsage()
+      const info = await getStorageInfo()
+      return { ...usage, ratio: photoSpaceRatio(usage.bytes, info.ratio) }
+    },
+    [],
+    undefined,
+  )

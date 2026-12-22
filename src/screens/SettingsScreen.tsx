@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSettings } from '@/app/settings'
-import { formatBytes } from '@/lib/format'
 import { getStorageInfo, requestPersistentStorage, type StorageInfo } from '@/lib/storage'
 import { Button, Card, TextField } from '@/ui/kit'
 import { Page, TopBar } from '@/ui/nav'
+import { PhotoSpaceMeter } from '@/ui/PhotoSpace'
 import { useToast } from '@/ui/toast'
 
 export function SettingsScreen() {
@@ -52,7 +52,22 @@ export function SettingsScreen() {
         </Card>
 
         <Card className="p-4">
-          <h2 className="mb-3 text-sm font-semibold">Photo storage</h2>
+          <h2 className="mb-3 text-sm font-semibold">Photos</h2>
+          <label className="flex items-center justify-between gap-3 py-1.5 text-sm">
+            <span>
+              Also save photos to my phone
+              <span className="block text-xs text-[var(--text-3)]">
+                A backup outside this app. iPhone: tap Save Image when asked. Android: goes to
+                Downloads automatically.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={settings.backupPhotos}
+              onChange={(e) => update({ backupPhotos: e.target.checked })}
+              className="h-5 w-5 shrink-0 accent-brand-500"
+            />
+          </label>
           <label className="flex items-center justify-between gap-3 py-1.5 text-sm">
             <span>
               Keep full-resolution originals
@@ -85,23 +100,10 @@ export function SettingsScreen() {
         </Card>
 
         <Card className="p-4">
-          <h2 className="mb-2 text-sm font-semibold">Device storage</h2>
+          <h2 className="mb-2 text-sm font-semibold">Photo space</h2>
+          <PhotoSpaceMeter />
           {storage?.supported ? (
             <>
-              <div className="mb-1 flex justify-between text-sm">
-                <span className="text-[var(--text-2)]">
-                  {formatBytes(storage.usage)} used
-                </span>
-                <span className="text-[var(--text-3)]">
-                  of ~{formatBytes(storage.quota)}
-                </span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-[var(--surface-3)]">
-                <div
-                  className="h-full bg-brand-500"
-                  style={{ width: `${Math.min(100, (storage.ratio ?? 0) * 100)}%` }}
-                />
-              </div>
               <p className="mt-2 text-xs text-[var(--text-3)]">
                 Storage persistence:{' '}
                 {storage.persisted ? (
@@ -109,8 +111,8 @@ export function SettingsScreen() {
                 ) : (
                   <span className="text-amber-600">not granted</span>
                 )}
-                . Export your bundle at the end of each room or day so nothing is
-                lost if the browser reclaims space.
+                . Export at the end of each day so nothing is lost if the browser
+                reclaims space.
               </p>
               {!storage.persisted && (
                 <Button

@@ -1,6 +1,7 @@
 import JSZip from 'jszip'
 import { db } from '@/db/db'
-import type { Observation, Photo, Site, System } from '@/db/types'
+import type { ExportRecord, Observation, Photo, Site, System } from '@/db/types'
+import { nextPart } from './exportParts'
 import { exportZipName, extForBlob } from './filenames'
 
 export const BUNDLE_FORMAT = 'site-collect-bundle'
@@ -25,6 +26,9 @@ export interface BundleManifest {
   format: typeof BUNDLE_FORMAT
   formatVersion: number
   exportedAt: string
+  /** Which export of this site this is; missing on older bundles (= 1). Holds only photos not
+   *  already cleared after an earlier part, but every observation. */
+  part?: number
   device: { id: string; label: string; person: string }
   site: Site
   systems: System[]
@@ -39,7 +43,9 @@ export interface ParsedBundle {
   sourceName: string
 }
 
-function toBundlePhoto(p: Photo): BundlePhoto {
+type FullPhoto = Photo & { image: Blob }
+
+function toBundlePhoto(p: FullPhoto): BundlePhoto {
   const imageExt = extForBlob(p.image)
   return {
     id: p.id,
@@ -65,18 +71,22 @@ function toBundlePhoto(p: Photo): BundlePhoto {
 export async function exportBundle(
   siteId: string,
   device: { id: string; label: string; person: string },
-): Promise<{ blob: Blob; filename: string; photoCount: number; observationCount: number }> {
+): Promise<{ blob: Blob; record: ExportRecord }> {
   const site = await db.sites.get(siteId)
   if (!site) throw new Error('Site not found')
   const systems = await db.systems.where('siteId').equals(siteId).toArray()
   const observations = await db.observations.where('siteId').equals(siteId).toArray()
-  const photos = await db.photos.where('siteId').equals(siteId).toArray()
+  const photos = (await db.photos.where('siteId').equals(siteId).toArray()).filter(
+    (p): p is FullPhoto => p.image !== null,
+  )
+  const part = nextPart(site)
 
   const zip = new JSZip()
   const manifest: BundleManifest = {
     format: BUNDLE_FORMAT,
     formatVersion: BUNDLE_VERSION,
     exportedAt: new Date().toISOString(),
+    part,
     device,
     site,
     systems,
@@ -94,15 +104,22 @@ export async function exportBundle(
 
   const blob = await zip.generateAsync({
     type: 'blob',
-    compression: 'DEFLATE',
-    compressionOptions: { level: 3 },
+    // JPEGs don't compress; storing them is faster and easier on old phones.
+    compression: 'STORE',
   })
 
   return {
     blob,
-    filename: exportZipName(device.person || device.label, site.name || site.code),
-    photoCount: photos.length,
-    observationCount: observations.length,
+    record: {
+      part,
+      filename: exportZipName(device.person || device.label, site.name || site.code, part),
+      exportedAt: manifest.exportedAt,
+      photoIds: photos.map((p) => p.id),
+      photoCount: photos.length,
+      observationCount: observations.length,
+      bytes: blob.size,
+      confirmed: false,
+    },
   }
 }
 

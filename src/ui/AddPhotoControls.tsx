@@ -10,9 +10,12 @@ import { useToast } from './toast'
  *  - Upload photo: pick one or many existing photos from the camera roll / files.
  *  - Multi-shot camera: our in-app live camera (several shots in a row, rear/selfie flip),
  *    which is lower quality because it records from the video stream.
- *  `onFile` is called once per photo, in order. */
+ *  `onFile` is called once per photo, in order. 'camera' photos exist nowhere else on the phone;
+ *  'upload' ones are already in its library. */
+export type PhotoSource = 'camera' | 'upload'
+
 export function AddPhotoControls({ onFile, onProcessingChange, successMessage, photoCount = 0, disabled = false, size = 'lg' }: {
-  onFile: (file: File) => Promise<void>
+  onFile: (file: File, source: PhotoSource) => Promise<void>
   onProcessingChange?: (processing: boolean) => void
   /** Toast shown after a batch is uploaded or shot with the phone camera app. */
   successMessage?: string
@@ -32,14 +35,14 @@ export function AddPhotoControls({ onFile, onProcessingChange, successMessage, p
     onProcessingChange?.(value)
   }
 
-  const onFiles = async (files: FileList | null, input: HTMLInputElement | null) => {
+  const onFiles = async (files: FileList | null, input: HTMLInputElement | null, source: PhotoSource) => {
     if (!files?.length) return
     const picked = Array.from(files)
     // Reset so choosing the same photo again still fires onChange.
     if (input) input.value = ''
     setBusy(true)
     try {
-      for (const file of picked) await onFile(file)
+      for (const file of picked) await onFile(file, source)
       if (successMessage) toast.show(successMessage)
     } catch (err) {
       console.error(err)
@@ -61,7 +64,7 @@ export function AddPhotoControls({ onFile, onProcessingChange, successMessage, p
         className="hidden"
         aria-label="Upload photos from your device"
         data-testid="upload-input"
-        onChange={(e) => void onFiles(e.target.files, e.target)}
+        onChange={(e) => void onFiles(e.target.files, e.target, 'upload')}
       />
       {/* `capture` launches the phone's own camera app. Default path for Take photo, and the
           fallback when the in-app camera can't start. */}
@@ -73,7 +76,7 @@ export function AddPhotoControls({ onFile, onProcessingChange, successMessage, p
         className="hidden"
         aria-label="Take a photo with the phone camera app"
         data-testid="native-camera-input"
-        onChange={(e) => void onFiles(e.target.files, e.target)}
+        onChange={(e) => void onFiles(e.target.files, e.target, 'camera')}
       />
       <div className="grid grid-cols-2 gap-2">
         <Button variant="primary" size={size} onClick={() => nativeRef.current?.click()} disabled={off}>
@@ -92,7 +95,7 @@ export function AddPhotoControls({ onFile, onProcessingChange, successMessage, p
       {processing && <p role="status" className="-mt-1 text-center text-sm text-[var(--text-2)]">Processing photos…</p>}
       {cameraOpen && (
         <MultiPhotoCamera
-          onPhoto={onFile}
+          onPhoto={(file) => onFile(file, 'camera')}
           onDone={() => setCameraOpen(false)}
           onFallback={() => { setCameraOpen(false); nativeRef.current?.click() }}
         />

@@ -72,7 +72,7 @@ describe('AddPhotoControls', () => {
     const file = new File(['x'], 'IMG_1.jpg', { type: 'image/jpeg' })
     Object.defineProperty(input('native-camera-input'), 'files', { configurable: true, value: [file] })
     await act(async () => input('native-camera-input').dispatchEvent(new Event('change', { bubbles: true })))
-    expect(onFile).toHaveBeenCalledWith(file)
+    expect(onFile).toHaveBeenCalledWith(file, 'camera')
   })
 
   it('says "Take another" once the entry has a photo, and still opens the phone camera', async () => {

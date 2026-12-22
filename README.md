@@ -77,7 +77,7 @@ In dev, `window.sc` exposes `seed()` / `wipe()` / the Dexie handle for quick tes
 1. Open the app. **Go to assessments** (big button) to collect; **Merge (leads)** is the small corner button; the person icon is your **Profile** (set your name once).
 2. Create or open an assessment. The **dashboard** shows what you've recorded and whether it's been exported.
 3. **Make observation**: pick a system, name the equipment, add photos and notes.
-4. **Export bundle**: tap **1. Prepare bundle**, then **2. Share to OneDrive** (iPhone) or **2. Save ZIP to phone** (Android) and upload the ZIP to OneDrive → **UCREW → Assessment file**. Don't unzip it. Student setup: [`docs/ONEDRIVE-EXPORT.md`](docs/ONEDRIVE-EXPORT.md).
+4. **Export bundle**: tap **1. Prepare ZIP**, then **2. Share or Save to Files** (iPhone) or **2. Save ZIP to this device** (Android) and upload the ZIP to OneDrive → **UCREW → Assessment file**. Don't unzip it. Student setup: [`docs/ONEDRIVE-EXPORT.md`](docs/ONEDRIVE-EXPORT.md).
 5. Leads: download the ZIPs from **UCREW → Assessment file**, then **Merge** all ZIPs into one organized folder plus `index.xlsx` (steps are on that screen).
 
 ## How it works
