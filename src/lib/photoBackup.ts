@@ -5,7 +5,7 @@ import { downloadFile, isAndroid } from './download'
  *  gallery apps show it. Computers have no camera roll, so nothing happens there. */
 export type BackupMode = 'share' | 'download' | 'none'
 
-const isIOS = () =>
+export const isIOS = () =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 

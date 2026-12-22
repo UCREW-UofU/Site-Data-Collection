@@ -1,3 +1,4 @@
+import { isAndroid } from '@/lib/download'
 export const SCHEMA_VERSION = 2
 
 /** A site visit / assessment. */
@@ -122,7 +123,9 @@ export const DEFAULT_SETTINGS: Omit<AppSettings, 'deviceId'> = {
   deviceLabel: '',
   activeSiteId: null,
   keepOriginals: false,
-  backupPhotos: true,
+  // Android only: silent there, and an installed Android app still shares Chrome's storage, so
+  // clearing Chrome's data would wipe it. On iPhone it costs a tap per save; opt in from Profile.
+  backupPhotos: isAndroid(),
   imageMaxEdge: 2400,
   jpegQuality: 0.8,
 }

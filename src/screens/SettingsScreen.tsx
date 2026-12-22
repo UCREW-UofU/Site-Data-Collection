@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useSettings } from '@/app/settings'
 import { getStorageInfo, requestPersistentStorage, type StorageInfo } from '@/lib/storage'
 import { Button, Card, TextField } from '@/ui/kit'
@@ -102,6 +102,9 @@ export function SettingsScreen() {
         <Card className="p-4">
           <h2 className="mb-2 text-sm font-semibold">Photo space</h2>
           <PhotoSpaceMeter />
+          <Link to="/storage" className="mt-2 inline-block text-sm font-medium underline">
+            Free up space
+          </Link>
           {storage?.supported ? (
             <>
               <p className="mt-2 text-xs text-[var(--text-3)]">

@@ -163,9 +163,13 @@ newer. Never hard-code root-relative asset paths — use `import.meta.env.BASE_U
 - A bundle holds every observation but only photos still on the phone. `combineParts` (merge.ts) folds
   a student's parts together: newest version of each observation, union of photos. `missingParts` warns
   the lead. Leads must merge with a current app version; older ones would keep only the newest part.
-- Alert: `src/lib/photoSpace.ts`, 90% of a 300 MB budget (or of the browser quota if that's closer).
-  Browser quota is ~60% of disk so it never warns in time; the budget is about building the ZIP in
-  memory on old phones. It is a judgement call, not a measured limit.
-- `settings.backupPhotos` (default on; `src/lib/photoBackup.ts`): Android auto-downloads each camera
+- Two alerts at 90% (`src/lib/photoSpace.ts`): one assessment (300 MB, because the ZIP is built in memory
+  on old phones) → Export; whole phone (1 GB, or browser quota if closer) → `/storage`, which lists
+  assessments oldest first. A site is clearable there only if every full photo still on the phone is in
+  its confirmed export. Nothing is deleted without a tap. Both limits are judgement calls.
+- Install: `src/lib/install.ts` + `InstallCard` on Landing (phones, until installed). iPhone Home Screen
+  apps have **separate storage from Safari** (nothing carries over); Android installs **share Chrome's
+  storage**, so clearing Chrome's data wipes the app too.
+- `settings.backupPhotos` (default on for Android, off for iPhone; `src/lib/photoBackup.ts`): Android auto-downloads each camera
   photo; iPhone opens the share sheet on Save (web pages can't write to Photos silently). Must be called
   before the first await in the tap handler. Uploaded photos are skipped (already in the library).

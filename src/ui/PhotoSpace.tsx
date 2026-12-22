@@ -1,25 +1,28 @@
 import { Link } from 'react-router-dom'
 import { usePhotoSpace } from '@/app/queries'
-import { WARN_AT } from '@/lib/photoSpace'
+import { SITE_BUDGET_BYTES, spaceWarning, WARN_AT } from '@/lib/photoSpace'
 import { Banner } from './kit'
 import { AlertIcon } from './icons'
 
-/** Shown only when photo space is nearly full. Points at the site holding the most photos. */
-export function PhotoSpaceBanner({ siteId }: { siteId: string }) {
+/** Shown only when space is nearly full: this assessment (export it) or the phone (clear old ones). */
+export function PhotoSpaceBanner({ siteId }: { siteId?: string }) {
   const space = usePhotoSpace()
-  if (!space || space.ratio < WARN_AT || !space.biggest) return null
-  const pct = Math.min(100, Math.floor(space.ratio * 100))
-  const elsewhere = space.biggest.id !== siteId
+  if (!space) return null
+  const siteBytes = space.sites.find((s) => s.id === siteId)?.bytes ?? 0
+  const warning = spaceWarning(siteBytes, space.ratio)
+  if (!warning) return null
+  const phone = warning === 'phone'
+  const pct = Math.min(100, Math.floor((phone ? space.ratio : siteBytes / SITE_BUDGET_BYTES) * 100))
   return (
     <div className="mb-4" role="alert">
       <Banner tone="warn">
         <AlertIcon width={18} height={18} className="mt-0.5 shrink-0" />
         <span className="min-w-0 flex-1">
-          <strong>Photo space {pct}% full.</strong> Export, then clear, to keep shooting.
-          {elsewhere && <> Most of it is in “{space.biggest.name}”.</>}
+          <strong>{phone ? 'Photo space' : 'This assessment'} is {pct}% full.</strong>{' '}
+          {phone ? 'Clear photos from your oldest assessments.' : 'Export, then clear, to keep shooting.'}
         </span>
-        <Link to={`/sites/${space.biggest.id}/export`} className="shrink-0 self-center rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white">
-          Export
+        <Link to={phone ? '/storage' : `/sites/${siteId}/export`} className="shrink-0 self-center rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white">
+          {phone ? 'Free up' : 'Export'}
         </Link>
       </Banner>
     </div>
@@ -29,7 +32,7 @@ export function PhotoSpaceBanner({ siteId }: { siteId: string }) {
 export function PhotoSpaceMeter() {
   const space = usePhotoSpace()
   if (!space) return null
-  const pct = Math.min(100, Math.round(space.ratio * 100))
+  const pct = Math.min(100, Math.floor(space.ratio * 100))
   return (
     <div>
       <div className="mb-1 flex justify-between text-sm">

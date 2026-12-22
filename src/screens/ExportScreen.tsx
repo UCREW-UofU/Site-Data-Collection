@@ -11,7 +11,7 @@ import { EXPORT_TARGET } from '@/lib/exportTarget'
 import { formatBytes, formatDateTime, plural } from '@/lib/format'
 import { Banner, Button, Card } from '@/ui/kit'
 import { Page, TopBar } from '@/ui/nav'
-import { Sheet } from '@/ui/Sheet'
+import { ClearPhotosSheet } from '@/ui/ClearPhotosSheet'
 import { AlertIcon, ExportIcon } from '@/ui/icons'
 import { useToast } from '@/ui/toast'
 
@@ -223,25 +223,13 @@ export function ExportScreen() {
         </details>
       </div>
 
-      <Sheet
+      <ClearPhotosSheet
         open={confirmClear}
+        count={clearable}
+        filename={latest?.filename}
         onClose={() => setConfirmClear(false)}
-        title="Is the ZIP safe?"
-        footer={
-          <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => setConfirmClear(false)}>Not yet</Button>
-            <Button variant="primary" className="flex-1" onClick={clear}>
-              Yes, clear {plural(clearable, 'photo')}
-            </Button>
-          </div>
-        }
-      >
-        <p className="text-sm text-[var(--text-2)]">
-          Open OneDrive (or Files, if you're offline) and check that{' '}
-          <strong className="break-words">{latest?.filename}</strong> is there. After clearing, that ZIP
-          has the only full-size copy from this app.
-        </p>
-      </Sheet>
+        onClear={clear}
+      />
     </Page>
   )
 }

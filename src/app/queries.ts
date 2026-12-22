@@ -13,7 +13,7 @@ import {
   photoUsage,
   siteExportStatus,
 } from '@/db/repo'
-import { photoSpaceRatio } from '@/lib/photoSpace'
+import { phoneRatio } from '@/lib/photoSpace'
 import { getStorageInfo } from '@/lib/storage'
 
 export const useSites = () => useLiveQuery(() => listSites(), [], undefined)
@@ -69,7 +69,7 @@ export const usePhotoSpace = () =>
     async () => {
       const usage = await photoUsage()
       const info = await getStorageInfo()
-      return { ...usage, ratio: photoSpaceRatio(usage.bytes, info.ratio) }
+      return { ...usage, ratio: phoneRatio(usage.bytes, info.ratio) }
     },
     [],
     undefined,

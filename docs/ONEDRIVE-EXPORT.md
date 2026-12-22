@@ -2,6 +2,13 @@
 
 Destination for every ZIP: **UCREW → Assessment file** (OneDrive / SharePoint).
 
+## Install the app (each student, before the first visit)
+
+- **iPhone:** open the site in Safari → Share (may be under ⋯) → **Add to Home Screen** → keep **Open as Web App** on → Add. Always open it from the icon after that. Anything recorded in Safari stays in Safari, so export it first.
+- **Android:** open the site in Chrome → ⋮ → **Add to Home screen** → **Install**. Don't clear Chrome's site data: it erases the installed app's data too.
+- Open it once with signal and set your name in Profile.
+- Deleting the app can delete its photos. Export first.
+
 ## One-time setup (each student)
 
 1. Install the **OneDrive** app and sign in with your University of Utah account.
@@ -31,14 +38,15 @@ The app and the export work offline; the upload doesn't. Save the ZIP to the pho
 
 ## Photo space full (clear and keep going)
 
-1. The app warns at 90% (about 270 photos). Tap **Export**.
+1. The app warns when one assessment nears 300 photos. Tap **Export**.
 2. Export as usual, then tap **Clear exported photos** and confirm the ZIP is safe.
 3. Keep shooting. Observations, notes, photo counts and small previews stay.
-4. The next export is **First name - Site name (part 2).zip**. Upload every part.
+4. If the *phone* is filling up from past visits (about 900 photos), the app offers **Free up space** instead: assessments are listed oldest first. Tap **Clear** on exported ones, **Export** on the rest.
+5. The next export for an assessment you cleared is **First name - Site name (part 2).zip**. Upload every part.
 
 ## Backup copies on your phone
 
-Profile → **Also save photos to my phone** (on by default). Android saves each camera photo to Downloads. iPhone opens the share sheet when you save an observation: tap **Save Image**. Photos you upload from your library are already there.
+Profile → **Also save photos to my phone** (on by default for Android, off for iPhone). Android saves each camera photo to Downloads. If turned on, iPhone opens the share sheet when you save an observation: tap **Save Image**. Photos you upload from your library are already there.
 
 ## Lead
 

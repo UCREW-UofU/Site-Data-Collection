@@ -4,7 +4,7 @@ import type { BundlePhoto, ParsedBundle } from './bundle'
 import { clearedExports, nextPart, openExport, upsertExport } from './exportParts'
 import { exportZipName } from './filenames'
 import { addBundles, mergeBundles } from './merge'
-import { PHOTO_BUDGET_BYTES, photoSpaceRatio } from './photoSpace'
+import { PHONE_BUDGET_BYTES, phoneRatio, SITE_BUDGET_BYTES, spaceWarning } from './photoSpace'
 
 const rec = (part: number, clearedAt?: string): ExportRecord => ({
   part, filename: `p${part}.zip`, exportedAt: `2026-12-22T1${part}:00:00Z`, photoIds: [],
@@ -62,8 +62,15 @@ describe('merging parts', () => {
   })
 })
 
-it('photo space uses whichever limit is closer', () => {
-  expect(photoSpaceRatio(PHOTO_BUDGET_BYTES * 0.9, 0.02)).toBeCloseTo(0.9)
-  expect(photoSpaceRatio(0, 0.95)).toBe(0.95)
-  expect(photoSpaceRatio(0, null)).toBe(0)
+describe('space warnings', () => {
+  it('uses whichever phone limit is closer', () => {
+    expect(phoneRatio(PHONE_BUDGET_BYTES * 0.5, 0.02)).toBeCloseTo(0.5)
+    expect(phoneRatio(0, 0.95)).toBe(0.95)
+    expect(phoneRatio(0, null)).toBe(0)
+  })
+  it('warns about a full phone before a big assessment, and stays quiet otherwise', () => {
+    expect(spaceWarning(SITE_BUDGET_BYTES, 0.95)).toBe('phone')
+    expect(spaceWarning(SITE_BUDGET_BYTES * 0.9, 0.3)).toBe('site')
+    expect(spaceWarning(SITE_BUDGET_BYTES * 0.5, 0.5)).toBeNull()
+  })
 })

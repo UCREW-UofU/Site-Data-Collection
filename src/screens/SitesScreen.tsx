@@ -10,6 +10,7 @@ import { formatDate } from '@/lib/format'
 import { plural } from '@/lib/format'
 import { Button, Card, EmptyState, TextField } from '@/ui/kit'
 import { Page, TopBar } from '@/ui/nav'
+import { PhotoSpaceBanner } from '@/ui/PhotoSpace'
 import { Sheet } from '@/ui/Sheet'
 import { PlusIcon, TagIcon } from '@/ui/icons'
 
@@ -34,6 +35,7 @@ export function SitesScreen() {
         />
       }
     >
+      <PhotoSpaceBanner />
       {!settings.personName && (
         <Card className="mb-3 p-3 text-sm">
           <p className="text-[var(--text-2)]">

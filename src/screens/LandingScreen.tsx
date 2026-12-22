@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useSettings } from '@/app/settings'
 import { Button, IconButton } from '@/ui/kit'
+import { InstallCard } from '@/ui/InstallCard'
 import { MergeIcon, UserIcon } from '@/ui/icons'
 
 /** Front door: one big path for field work, small corners for everything else. */
@@ -52,6 +53,7 @@ export function LandingScreen() {
             so your photos are attributed to you.
           </p>
         )}
+        <InstallCard />
       </main>
 
       <footer className="pb-safe flex justify-end p-4">

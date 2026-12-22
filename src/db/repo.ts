@@ -3,7 +3,7 @@ import { defaultSystemsFor, normalizeSystemName } from '@/lib/systems'
 import { db, getSettings } from './db'
 import type { ExportRecord, FacilityType, Observation, Photo, Site, System } from './types'
 import { SCHEMA_VERSION } from './types'
-import { upsertExport } from '@/lib/exportParts'
+import { openExport, upsertExport } from '@/lib/exportParts'
 import { computeExportStatus, type SiteExportInfo } from '@/lib/exportStatus'
 
 const now = () => new Date().toISOString()
@@ -303,19 +303,45 @@ export async function clearExportedPhotos(siteId: string, part: number): Promise
   })
 }
 
-/** Full-size photo bytes held on this device, and which site holds the most. */
-export async function photoUsage() {
-  const perSite = new Map<string, number>()
-  let bytes = 0
-  let photos = 0
+export interface SiteUsage {
+  id: string
+  name: string
+  date: string
+  bytes: number
+  photos: number
+  /** The confirmed export holding every full photo still here; null = export first. */
+  clearable: ExportRecord | null
+}
+
+/** Full-size photos held on this device, per assessment, oldest assessment first. */
+export async function photoUsage(): Promise<{ bytes: number; photos: number; sites: SiteUsage[] }> {
+  const perSite = new Map<string, { bytes: number; ids: string[] }>()
   await db.photos.each((p) => {
     if (!p.image) return
-    const n = p.image.size + (p.original?.size ?? 0)
-    bytes += n
-    photos++
-    perSite.set(p.siteId, (perSite.get(p.siteId) ?? 0) + n)
+    const u = perSite.get(p.siteId) ?? { bytes: 0, ids: [] }
+    u.bytes += p.image.size + (p.original?.size ?? 0)
+    u.ids.push(p.id)
+    perSite.set(p.siteId, u)
   })
-  const top = [...perSite].sort((a, b) => b[1] - a[1])[0]
-  const site = top && (await db.sites.get(top[0]))
-  return { bytes, photos, biggest: site ? { id: site.id, name: site.name || site.code } : null }
+  const sites: SiteUsage[] = []
+  for (const site of await db.sites.toArray()) {
+    const u = perSite.get(site.id)
+    if (!u) continue
+    const rec = openExport(site)
+    const sent = new Set(rec?.confirmed ? rec.photoIds : [])
+    sites.push({
+      id: site.id,
+      name: site.name || site.code || 'Untitled site',
+      date: site.assessmentDate ?? site.createdAt,
+      bytes: u.bytes,
+      photos: u.ids.length,
+      clearable: rec && u.ids.every((id) => sent.has(id)) ? rec : null,
+    })
+  }
+  sites.sort((a, b) => a.date.localeCompare(b.date))
+  return {
+    bytes: sites.reduce((n, x) => n + x.bytes, 0),
+    photos: sites.reduce((n, x) => n + x.photos, 0),
+    sites,
+  }
 }

@@ -13,6 +13,7 @@ import { NewObservationScreen } from '@/screens/NewObservationScreen'
 import { ObservationDetailScreen } from '@/screens/ObservationDetailScreen'
 import { BrowseScreen } from '@/screens/BrowseScreen'
 import { SiteSetupScreen } from '@/screens/SiteSetupScreen'
+import { StorageScreen } from '@/screens/StorageScreen'
 import { SettingsScreen } from '@/screens/SettingsScreen'
 import { SystemSheetScreen } from '@/screens/SystemSheetScreen'
 
@@ -49,6 +50,7 @@ export default function App() {
                 <Route path="/assessments" element={<SitesScreen />} />
                 <Route path="/profile" element={<SettingsScreen />} />
                 <Route path="/settings" element={<Navigate to="/profile" replace />} />
+                <Route path="/storage" element={<StorageScreen />} />
                 <Route path="/merge" element={<MergeScreen />} />
                 <Route path="/sites/:siteId" element={<SiteIndexRedirect />} />
                 <Route path="/sites/:siteId/dashboard" element={<DashboardScreen />} />
