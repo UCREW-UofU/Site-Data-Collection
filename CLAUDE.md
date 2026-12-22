@@ -148,3 +148,6 @@ newer. Never hard-code root-relative asset paths — use `import.meta.env.BASE_U
 - Merge keeps only the LATEST export per `device.id|site.id` (`addBundles` in `src/lib/merge.ts`);
   re-exports used to duplicate photos. Older/same-time files are skipped with a message.
 - "Export to lead" was renamed "Export bundle" everywhere.
+- Export ZIP is named `<first name> - <site name>.zip` (`exportZipName` in `src/lib/filenames.ts`; first
+  word of Profile name, falling back to the device label). Merge accepts any `.zip`. `navigator.share`
+  is called with `files` only — a `title`/`text` makes iOS save an extra `.txt` next to the ZIP.

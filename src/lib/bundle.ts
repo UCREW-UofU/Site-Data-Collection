@@ -1,7 +1,7 @@
 import JSZip from 'jszip'
 import { db } from '@/db/db'
 import type { Observation, Photo, Site, System } from '@/db/types'
-import { extForBlob } from './filenames'
+import { exportZipName, extForBlob } from './filenames'
 
 export const BUNDLE_FORMAT = 'site-collect-bundle'
 export const BUNDLE_VERSION = 2
@@ -98,12 +98,9 @@ export async function exportBundle(
     compressionOptions: { level: 3 },
   })
 
-  const stamp = new Date().toISOString().slice(0, 10)
-  const person = (device.person || device.label).replace(/[^\w]+/g, '-').toLowerCase()
-  const code = (site.code || site.name || 'site').replace(/[^\w-]+/g, '-')
   return {
     blob,
-    filename: `${code}__${person}__${stamp}.sitecollect.zip`,
+    filename: exportZipName(device.person || device.label, site.name || site.code),
     photoCount: photos.length,
     observationCount: observations.length,
   }

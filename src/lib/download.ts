@@ -21,10 +21,10 @@ export function canShareZip(blob: Blob, filename: string): boolean {
 export async function shareFile(
   blob: Blob,
   filename: string,
-  shareTitle = 'Site Collect bundle',
 ): Promise<'shared' | 'cancelled' | 'failed'> {
   try {
-    await navigator.share({ files: [asFile(blob, filename)], title: shareTitle })
+    // Files only: on iOS a title/text next to the file is saved as a second .txt file.
+    await navigator.share({ files: [asFile(blob, filename)] })
     return 'shared'
   } catch (err) {
     return (err as Error).name === 'AbortError' ? 'cancelled' : 'failed'
@@ -46,10 +46,9 @@ export function downloadFile(blob: Blob, filename: string): void {
 export async function saveOrShare(
   blob: Blob,
   filename: string,
-  shareTitle = 'Site Collect bundle',
 ): Promise<'shared' | 'downloaded' | 'cancelled'> {
   if (canShareZip(blob, filename)) {
-    const how = await shareFile(blob, filename, shareTitle)
+    const how = await shareFile(blob, filename)
     if (how !== 'failed') return how
   }
   downloadFile(blob, filename)

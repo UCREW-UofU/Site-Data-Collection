@@ -55,3 +55,18 @@ export function extForBlob(blob: Blob): string {
   }
   return map[blob.type] || 'jpg'
 }
+
+/** Export ZIP name students see in OneDrive: "<First name> - <site name>.zip".
+ *  Re-exporting the same site gives the same name on purpose (the lead's merge keeps
+ *  only the newest export per device + site). */
+export function exportZipName(person: string | null | undefined, siteName: string | null | undefined): string {
+  const clean = (s: string | null | undefined) =>
+    Array.from(s ?? '')
+      .map((ch) => (ch.charCodeAt(0) < 32 || '\\/:*?"<>|'.includes(ch) ? ' ' : ch))
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim()
+  const first = clean(person).split(' ')[0] || 'Unnamed'
+  const site = clean(siteName).slice(0, 80).trim() || 'Site'
+  return `${first} - ${site}.zip`
+}
