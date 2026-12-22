@@ -1,8 +1,9 @@
 import { uuid } from '@/lib/id'
 import { defaultSystemsFor, normalizeSystemName } from '@/lib/systems'
 import { db, getSettings } from './db'
-import type { FacilityType, Observation, Photo, Site, System } from './types'
+import type { ExportRecord, FacilityType, Observation, Photo, Site, System } from './types'
 import { SCHEMA_VERSION } from './types'
+import { openExport, upsertExport } from '@/lib/exportParts'
 import { computeExportStatus, type SiteExportInfo } from '@/lib/exportStatus'
 
 const now = () => new Date().toISOString()
@@ -271,4 +272,76 @@ export const listSitePhotos = (siteId: string) =>
 export async function siteExportStatus(): Promise<Map<string, SiteExportInfo>> {
   const [sites, observations] = await Promise.all([db.sites.toArray(), db.observations.toArray()])
   return computeExportStatus(sites, observations)
+}
+
+/* ------------------------- export parts + clearing -------------------- */
+
+/** Remember an export. Only a confirmed one counts as "exported". */
+export async function recordExport(siteId: string, rec: ExportRecord): Promise<void> {
+  await db.transaction('rw', db.sites, async () => {
+    const site = await db.sites.get(siteId)
+    if (!site) return
+    await db.sites.update(siteId, {
+      exports: upsertExport(site.exports, rec),
+      // The time the ZIP was built, so edits made after that still count as changes.
+      ...(rec.confirmed ? { lastExportedAt: rec.exportedAt } : {}),
+    })
+  })
+}
+
+/** Remove the full-size photos that went out in this export. Observations, notes, photo counts
+ *  and thumbnails stay. Photos taken since that ZIP was built are not touched. */
+export async function clearExportedPhotos(siteId: string, part: number): Promise<number> {
+  return db.transaction('rw', db.sites, db.photos, async () => {
+    const site = await db.sites.get(siteId)
+    const rec = site?.exports?.find((e) => e.part === part)
+    if (!site || !rec?.confirmed || rec.clearedAt) return 0
+    let cleared = 0
+    for (const id of rec.photoIds) cleared += await db.photos.update(id, { image: null, original: null })
+    await db.sites.update(siteId, { exports: upsertExport(site.exports, { ...rec, clearedAt: now() }) })
+    return cleared
+  })
+}
+
+export interface SiteUsage {
+  id: string
+  name: string
+  date: string
+  bytes: number
+  photos: number
+  /** The confirmed export holding every full photo still here; null = export first. */
+  clearable: ExportRecord | null
+}
+
+/** Full-size photos held on this device, per assessment, oldest assessment first. */
+export async function photoUsage(): Promise<{ bytes: number; photos: number; sites: SiteUsage[] }> {
+  const perSite = new Map<string, { bytes: number; ids: string[] }>()
+  await db.photos.each((p) => {
+    if (!p.image) return
+    const u = perSite.get(p.siteId) ?? { bytes: 0, ids: [] }
+    u.bytes += p.image.size + (p.original?.size ?? 0)
+    u.ids.push(p.id)
+    perSite.set(p.siteId, u)
+  })
+  const sites: SiteUsage[] = []
+  for (const site of await db.sites.toArray()) {
+    const u = perSite.get(site.id)
+    if (!u) continue
+    const rec = openExport(site)
+    const sent = new Set(rec?.confirmed ? rec.photoIds : [])
+    sites.push({
+      id: site.id,
+      name: site.name || site.code || 'Untitled site',
+      date: site.assessmentDate ?? site.createdAt,
+      bytes: u.bytes,
+      photos: u.ids.length,
+      clearable: rec && u.ids.every((id) => sent.has(id)) ? rec : null,
+    })
+  }
+  sites.sort((a, b) => a.date.localeCompare(b.date))
+  return {
+    bytes: sites.reduce((n, x) => n + x.bytes, 0),
+    photos: sites.reduce((n, x) => n + x.photos, 0),
+    sites,
+  }
 }

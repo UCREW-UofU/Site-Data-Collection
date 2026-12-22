@@ -9,7 +9,8 @@ import {
   deletePhoto,
   updateObservation,
 } from '@/db/repo'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, plural } from '@/lib/format'
+import { backupMode, downloadBackup, shareBackup } from '@/lib/photoBackup'
 import { Button, Card, Select, TextArea, TextField } from '@/ui/kit'
 import { Page, TopBar } from '@/ui/nav'
 import { Thumb } from '@/ui/Thumb'
@@ -18,7 +19,7 @@ import { useToast } from '@/ui/toast'
 import type { Nameplate } from '@/lib/equipment'
 import { NameplateFields } from '@/ui/NameplateFields'
 import { PhotoViewer } from '@/ui/PhotoViewer'
-import { AddPhotoControls } from '@/ui/AddPhotoControls'
+import { AddPhotoControls, type PhotoSource } from '@/ui/AddPhotoControls'
 
 export function ObservationDetailScreen() {
   const { siteId = '', observationId = '' } = useParams()
@@ -37,6 +38,7 @@ export function ObservationDetailScreen() {
   const [busy, setBusy] = useState(false)
   const [processing, setProcessing] = useState(false)
   const [viewingPhotoId, setViewingPhotoId] = useState<string | null>(null)
+  const [toBackUp, setToBackUp] = useState<File[]>([])
   const viewingPhoto = photos?.find((photo) => photo.id === viewingPhotoId)
 
   useEffect(() => {
@@ -64,14 +66,20 @@ export function ObservationDetailScreen() {
     )
   }
 
+  const onPhone = (photos ?? []).filter((p) => p.image)
+  const cleared = (photos ?? []).filter((p) => !p.image)
+
   const dirty =
     name !== observation.name ||
     note !== observation.note ||
     JSON.stringify(nameplate) !== JSON.stringify(observation.nameplate) ||
     systemId !== observation.systemId
 
-  const savePhoto = async (file: File) => {
+  const savePhoto = async (file: File, source: PhotoSource) => {
+    const backup = source === 'camera' && settings.backupPhotos ? backupMode() : 'none'
+    if (backup === 'download') downloadBackup(file)
     const shot = await capturePhoto(file, settings)
+    if (backup === 'share') setToBackUp((prev) => [...prev, file])
     await addPhoto({
       observationId,
       siteId,
@@ -79,6 +87,10 @@ export function ObservationDetailScreen() {
       ...shot,
       capturedAt: shot.capturedAt ?? new Date(file.lastModified).toISOString(),
     })
+  }
+
+  const backUp = async () => {
+    if ((await shareBackup(toBackUp)) === 'shared') setToBackUp([])
   }
 
   const saveChanges = async () => {
@@ -94,7 +106,8 @@ export function ObservationDetailScreen() {
   }
 
   const removeObservation = async () => {
-    if (!confirm(`Delete "${observation.name}" and its ${photos?.length ?? 0} photo(s)?`)) return
+    const sent = cleared.length ? ' Photos already exported stay in that ZIP.' : ''
+    if (!confirm(`Delete "${observation.name}" and its ${photos?.length ?? 0} photo(s)?${sent}`)) return
     await deleteObservation(observationId)
     toast.show('Observation deleted')
     navigate(`/sites/${siteId}/dashboard`)
@@ -120,9 +133,21 @@ export function ObservationDetailScreen() {
       }
     >
       <div className="mb-4 flex flex-col gap-3">
-        {(photos ?? []).map((p) => (
+        {cleared.length > 0 && (
+          <div>
+            <p className="mb-1.5 text-[13px] font-medium text-[var(--text-2)]">
+              {plural(cleared.length, 'photo')} already exported
+            </p>
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+              {cleared.map((p) => (
+                <Thumb key={p.id} blob={p.thumb} className="aspect-square w-full" alt={`Exported photo of ${observation.name}`} />
+              ))}
+            </div>
+          </div>
+        )}
+        {onPhone.map((p) => (
           <Card key={p.id} className="relative overflow-hidden">
-            <button type="button" onClick={() => setViewingPhotoId(p.id)} className="block w-full text-left" aria-label={`Expand photo ${((photos ?? []).indexOf(p)) + 1} of ${observation.name}`}>
+            <button type="button" onClick={() => setViewingPhotoId(p.id)} className="block w-full text-left" aria-label={`Expand photo ${onPhone.indexOf(p) + 1} of ${observation.name}`}>
               <Thumb blob={p.image} className="max-h-[55vh] w-full object-contain" rounded="rounded-2xl" alt={`Photo of ${observation.name}`} />
               <span className="block px-3 py-2 text-xs text-[var(--text-2)]">Tap photo to expand</span>
             </button>
@@ -142,6 +167,11 @@ export function ObservationDetailScreen() {
         ))}
 
         <AddPhotoControls photoCount={photos?.length ?? 0} onFile={savePhoto} onProcessingChange={setProcessing} successMessage="Photo added" size="md" />
+        {toBackUp.length > 0 && (
+          <Button variant="secondary" onClick={backUp} disabled={processing}>
+            Save {plural(toBackUp.length, 'photo')} to camera roll
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-col gap-3">
@@ -186,7 +216,7 @@ export function ObservationDetailScreen() {
           {busy ? 'Saving…' : 'Save changes'}
         </Button>
       </div>
-      {viewingPhoto && <PhotoViewer blob={viewingPhoto.image} title={`Photo of ${observation.name}`} onClose={() => setViewingPhotoId(null)} />}
+      {viewingPhoto?.image && <PhotoViewer blob={viewingPhoto.image} title={`Photo of ${observation.name}`} onClose={() => setViewingPhotoId(null)} />}
     </Page>
   )
 }

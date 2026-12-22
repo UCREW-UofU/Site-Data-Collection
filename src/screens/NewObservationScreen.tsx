@@ -3,13 +3,14 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useSystem } from '@/app/queries'
 import { useSettings } from '@/app/settings'
 import { capturePhoto, type CapturedPhoto } from '@/app/capture'
-import { addPhoto, createObservation } from '@/db/repo'
+import { addPhoto, createObservation, deleteObservation } from '@/db/repo'
+import { backupMode, downloadBackup, shareBackup } from '@/lib/photoBackup'
 import { plural } from '@/lib/format'
 import { Banner, Button, TextArea, TextField } from '@/ui/kit'
 import { Page, TopBar } from '@/ui/nav'
 import { Thumb } from '@/ui/Thumb'
 import { AlertIcon, XIcon } from '@/ui/icons'
-import { AddPhotoControls } from '@/ui/AddPhotoControls'
+import { AddPhotoControls, type PhotoSource } from '@/ui/AddPhotoControls'
 import { PhotoViewer } from '@/ui/PhotoViewer'
 import { useToast } from '@/ui/toast'
 import { systemObservationExample } from '@/lib/systems'
@@ -23,15 +24,17 @@ export function NewObservationScreen() {
   const navigate = useNavigate()
   const [viewing, setViewing] = useState<number | null>(null)
 
-  const [photos, setPhotos] = useState<CapturedPhoto[]>([])
+  const [photos, setPhotos] = useState<(CapturedPhoto & { toBackUp?: File })[]>([])
   const [name, setName] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [processing, setProcessing] = useState(false)
 
-  const addFile = async (file: File) => {
+  const addFile = async (file: File, source: PhotoSource) => {
+    const backup = source === 'camera' && settings.backupPhotos ? backupMode() : 'none'
+    if (backup === 'download') downloadBackup(file)
     const shot = await capturePhoto(file, settings)
-    setPhotos((previous) => [...previous, { ...shot, capturedAt: shot.capturedAt ?? new Date(file.lastModified).toISOString() }])
+    setPhotos((previous) => [...previous, { ...shot, capturedAt: shot.capturedAt ?? new Date(file.lastModified).toISOString(), toBackUp: backup === 'share' ? file : undefined }])
   }
 
   const removeAt = (i: number) => {
@@ -42,8 +45,13 @@ export function NewObservationScreen() {
   const save = async () => {
     if (!name.trim() || processing || busy) return
     setBusy(true)
+    // iPhone only opens the share sheet right after a tap, so ask before the first await.
+    const files = photos.flatMap((p) => (p.toBackUp ? [p.toBackUp] : []))
+    if (files.length) void shareBackup(files)
+    let savedId: string | null = null
     try {
       const obs = await createObservation({ siteId, systemId, name, note })
+      savedId = obs.id
       for (const shot of photos) {
         await addPhoto({
           observationId: obs.id,
@@ -61,6 +69,11 @@ export function NewObservationScreen() {
       }
       toast.show(`Saved to ${system?.name ?? 'system'}`)
       navigate(`/sites/${siteId}/dashboard`)
+    } catch (err) {
+      console.error(err)
+      // Never leave half an observation behind; everything is still on screen to retry.
+      if (savedId) await deleteObservation(savedId).catch(() => {})
+      toast.show('Not saved. Your phone may be out of space. Free some up, then tap Save again.', 'error')
     } finally {
       setBusy(false)
     }

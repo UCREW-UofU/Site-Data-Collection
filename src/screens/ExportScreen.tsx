@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { useObservations, useSite, useSitePhotos, useSystems } from '@/app/queries'
+import { useObservations, useSite, useSiteExportStatus, useSitePhotos } from '@/app/queries'
 import { useSettings } from '@/app/settings'
+import { clearExportedPhotos, recordExport } from '@/db/repo'
+import type { ExportRecord } from '@/db/types'
 import { exportBundle } from '@/lib/bundle'
 import { canShareZip, downloadFile, shareFile } from '@/lib/download'
+import { clearedExports, nextPart, openExport } from '@/lib/exportParts'
 import { EXPORT_TARGET } from '@/lib/exportTarget'
-import { formatBytes, plural } from '@/lib/format'
-import { updateSite } from '@/db/repo'
-import { getStorageInfo } from '@/lib/storage'
+import { formatBytes, formatDateTime, plural } from '@/lib/format'
 import { Banner, Button, Card } from '@/ui/kit'
 import { Page, TopBar } from '@/ui/nav'
+import { ClearPhotosSheet } from '@/ui/ClearPhotosSheet'
 import { AlertIcon, ExportIcon } from '@/ui/icons'
 import { useToast } from '@/ui/toast'
 
@@ -20,192 +22,214 @@ export function ExportScreen() {
   const site = useSite(siteId)
   const photos = useSitePhotos(siteId) ?? []
   const observations = useObservations(siteId) ?? []
-  const systems = useSystems(siteId) ?? []
+  const status = useSiteExportStatus()?.get(siteId)
   const { settings } = useSettings()
   const toast = useToast()
 
-  const [busy, setBusy] = useState<null | 'prepare'>(null)
+  const [busy, setBusy] = useState(false)
   const [prepared, setPrepared] = useState<Prepared | null>(null)
-  const [saved, setSaved] = useState<{ filename: string; confirmed: boolean } | null>(null)
-  const [lastExport, setLastExport] = useState<string | null>(null)
+  const [confirmClear, setConfirmClear] = useState(false)
 
-  const mineObs = observations.filter((o) => o.deviceId === settings.deviceId)
-  const otherObs = observations.length - mineObs.length
-  const approxBytes = photos.reduce(
-    (n, p) => n + p.image.size + (p.thumb?.size ?? 0) + (p.original?.size ?? 0),
-    0,
-  )
-  const activeSystems = systems.filter((s) => s.active).length
-
-  const device = {
-    id: settings.deviceId,
-    label: settings.deviceLabel,
-    person: settings.personName,
-  }
-
-  const markExported = async (filename: string) => {
-    await updateSite(siteId, { lastExportedAt: new Date().toISOString() })
-    setLastExport(filename)
-    const info = await getStorageInfo()
-    if (info.ratio && info.ratio > 0.8) {
-      toast.show('Storage is getting full — safe to delete this site after merge', 'error')
-    }
-  }
+  const onPhone = photos.filter((p) => p.image)
+  const bytes = onPhone.reduce((n, p) => n + (p.image?.size ?? 0) + (p.original?.size ?? 0), 0)
+  const part = nextPart(site)
+  const latest = openExport(site)
+  const history = clearedExports(site)
+  // Only offer to clear photos that are both in a confirmed ZIP and still on the phone.
+  const sent = new Set(latest?.confirmed ? latest.photoIds : [])
+  const clearable = onPhone.filter((p) => sent.has(p.id)).length
+  const upToDate = status?.state === 'exported' && clearable === onPhone.length
+  const [again, setAgain] = useState(false)
+  const showSteps = !upToDate || again
 
   // Step 1: build the ZIP. Slow for big visits, so it is its own tap; step 2 shares it
   // from a fresh tap (browsers only allow the share sheet right after a tap).
   const prepare = async () => {
-    setBusy('prepare')
-    setSaved(null)
+    setBusy(true)
     try {
-      setPrepared(await exportBundle(siteId, device))
+      setPrepared(
+        await exportBundle(siteId, {
+          id: settings.deviceId,
+          label: settings.deviceLabel,
+          person: settings.personName,
+        }),
+      )
     } catch (err) {
       console.error(err)
-      toast.show('Could not prepare the bundle', 'error')
+      toast.show('Could not prepare the export', 'error')
     } finally {
-      setBusy(null)
+      setBusy(false)
     }
   }
 
-  const shareSheet = !!prepared && canShareZip(prepared.blob, prepared.filename)
+  const [shareSheet] = useState(() => canShareZip(new Blob(['x'], { type: 'application/zip' }), 'test.zip'))
 
-  // Step 2a (iPhone/iPad): native share sheet -> OneDrive.
+  // Step 2a (iPhone/iPad): native share sheet.
   const share = async () => {
     if (!prepared) return
-    const how = await shareFile(prepared.blob, prepared.filename)
-    if (how === 'cancelled') {
-      toast.show('Not shared — not marked as exported')
-    } else if (how === 'shared') {
-      toast.show(`Shared ${plural(prepared.photoCount, 'photo')} — check ${EXPORT_TARGET} in OneDrive`)
-      await markExported(prepared.filename)
-    } else {
-      save() // the browser refused to share this file; fall back to saving it
-    }
+    const how = await shareFile(prepared.blob, prepared.record.filename)
+    if (how === 'cancelled') return toast.show('Not shared, so not marked as exported')
+    if (how === 'failed') return save() // the browser refused this file; save it instead
+    await recordExport(siteId, { ...prepared.record, confirmed: true })
+    setPrepared(null)
+    setAgain(false)
+    toast.show('Exported')
   }
 
-  // Step 2b (Android, or share refused): save the ZIP to the phone; student uploads it.
-  const save = () => {
+  // Step 2b (Android, laptops, or share refused): save the ZIP; the student uploads it. Recorded
+  // before the download starts so the "I uploaded it" step survives leaving the app to open OneDrive.
+  const save = async () => {
     if (!prepared) return
-    downloadFile(prepared.blob, prepared.filename)
-    setSaved({ filename: prepared.filename, confirmed: false })
+    await recordExport(siteId, prepared.record)
+    downloadFile(prepared.blob, prepared.record.filename)
+    setPrepared(null)
+    setAgain(false)
   }
 
-  const confirmUploaded = async () => {
-    if (!saved) return
-    await markExported(saved.filename)
-    setSaved({ ...saved, confirmed: true })
+  const confirmUploaded = async (rec: ExportRecord) => {
+    await recordExport(siteId, { ...rec, confirmed: true })
     toast.show('Marked as exported')
+  }
+
+  const clear = async () => {
+    if (!latest) return
+    setConfirmClear(false)
+    const n = await clearExportedPhotos(siteId, latest.part)
+    setPrepared(null)
+    toast.show(`Cleared ${plural(n, 'photo')}. Keep going!`)
   }
 
   return (
     <Page
       siteId={siteId}
-      topBar={<TopBar title="Export bundle" back={`/sites/${siteId}/dashboard`} />}
+      topBar={<TopBar title="Export" subtitle={site?.name || site?.code} back={`/sites/${siteId}/dashboard`} />}
     >
       <div className="flex flex-col gap-4">
-        <Card className="p-4">
-          <h2 className="text-sm font-semibold">{site?.name || site?.code}</h2>
-          <dl className="mt-3 grid grid-cols-2 gap-y-2 text-sm">
-            <dt className="text-[var(--text-3)]">Observations</dt>
-            <dd className="text-right font-medium">{observations.length}</dd>
-            <dt className="text-[var(--text-3)]">— recorded by you</dt>
-            <dd className="text-right">{mineObs.length}</dd>
-            {otherObs > 0 && (
-              <>
-                <dt className="text-[var(--text-3)]">— from imported bundles</dt>
-                <dd className="text-right">{otherObs}</dd>
-              </>
-            )}
-            <dt className="text-[var(--text-3)]">Photos</dt>
-            <dd className="text-right">{photos.length}</dd>
-            <dt className="text-[var(--text-3)]">Active systems</dt>
-            <dd className="text-right">{activeSystems}</dd>
-            <dt className="text-[var(--text-3)]">Approx. size</dt>
-            <dd className="text-right">{formatBytes(approxBytes)}</dd>
-          </dl>
-        </Card>
-
         {!settings.personName && (
           <Banner tone="warn">
             <AlertIcon width={18} height={18} className="mt-0.5 shrink-0" />
             <span>
-              Set your name in Settings first — otherwise your observations merge
-              as “{settings.deviceLabel}”.
+              Set your name in Profile first. Otherwise your work is labeled “{settings.deviceLabel}”.
             </span>
           </Banner>
         )}
 
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-[var(--text-2)]">
-            Upload the ZIP to OneDrive → <strong>{EXPORT_TARGET}</strong>. <strong>DO NOT UNZIP.</strong>
+        <Card className="p-4">
+          <p className="text-sm font-semibold">
+            {upToDate
+              ? 'Everything is exported'
+              : `${plural(onPhone.length, 'photo')} to export${part > 1 ? ` · part ${part}` : ''}`}
           </p>
-          <Button
-            variant={prepared ? 'secondary' : 'primary'}
-            size="lg"
-            className="w-full"
-            onClick={prepare}
-            disabled={busy !== null || observations.length === 0}
-          >
-            {busy === 'prepare' ? 'Packaging…' : prepared ? 'Rebuild bundle' : '1. Prepare bundle'}
-          </Button>
-          {prepared && (
-            <p className="text-center text-xs text-[var(--text-3)]">
-              Ready: {plural(prepared.photoCount, 'photo')}, {formatBytes(prepared.blob.size)} ·{' '}
-              <span className="font-mono">{prepared.filename}</span>
-            </p>
-          )}
-          <Button
-            variant="primary"
-            size="lg"
-            className="w-full"
-            onClick={shareSheet ? share : save}
-            disabled={!prepared || busy !== null}
-          >
-            <ExportIcon width={20} height={20} />
-            {shareSheet ? '2. Share to OneDrive' : '2. Save ZIP to phone'}
-          </Button>
+          <p className="mt-1 text-xs text-[var(--text-3)]">
+            {plural(observations.length, 'observation')} on this site
+            {onPhone.length > 0 && ` · about ${formatBytes(bytes)}`}
+          </p>
 
-          {saved && (
-            <Card className="p-4">
-              <h3 className="text-sm font-semibold">{saved.confirmed ? 'Marked as exported' : 'Now upload it to OneDrive'}</h3>
-              {!saved.confirmed && (
-                <>
-                  <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[var(--text-2)]">
-                    <li>Open the <strong>OneDrive</strong> app and tap <strong>+</strong> → <strong>Upload</strong>.</li>
-                    <li>Pick <span className="font-mono break-all">{saved.filename}</span> (look in Downloads).</li>
-                    <li>Choose <strong>{EXPORT_TARGET}</strong> and upload.</li>
-                  </ol>
-                  <Button variant="primary" size="md" className="mt-3 w-full" onClick={confirmUploaded}>
-                    I uploaded it
-                  </Button>
-                </>
+          {upToDate && !again && clearable > 0 && (
+            <button className="mt-2 text-sm text-[var(--text-2)] underline" onClick={() => setAgain(true)}>
+              Export again
+            </button>
+          )}
+          {showSteps && (
+            <div className="mt-4 flex flex-col gap-3">
+              <Button
+                variant={prepared ? 'secondary' : 'primary'}
+                size="lg"
+                className="w-full"
+                onClick={prepare}
+                disabled={busy || observations.length === 0}
+              >
+                {busy ? 'Packaging…' : prepared ? 'Rebuild ZIP' : '1. Prepare ZIP'}
+              </Button>
+              {prepared && (
+                <p className="break-words text-center text-xs text-[var(--text-3)]">
+                  Ready: {prepared.record.filename} ({formatBytes(prepared.record.bytes)})
+                </p>
               )}
-            </Card>
+              <Button
+                variant="primary"
+                size="lg"
+                className="w-full"
+                onClick={shareSheet ? share : save}
+                disabled={!prepared || busy}
+              >
+                <ExportIcon width={20} height={20} />
+                {shareSheet ? '2. Share or Save to Files' : '2. Save ZIP to this device'}
+              </Button>
+              <p className="text-center text-xs text-[var(--text-3)]">
+                Goes in OneDrive → <strong>{EXPORT_TARGET}</strong>. Don't unzip it.
+              </p>
+            </div>
           )}
+        </Card>
 
-          <details className="rounded-lg border border-[var(--border)] p-3 text-sm text-[var(--text-2)]">
-            <summary className="cursor-pointer font-medium">First time or don't see OneDrive?</summary>
-            <ol className="mt-2 list-decimal space-y-1 pl-5">
-              <li>Install the <strong>OneDrive</strong> app and sign in with your University of Utah account.</li>
-              <li>
-                iPhone: open <strong>Files</strong> → Browse → ⋯ → Edit and turn on <strong>OneDrive</strong>.
-                In the share sheet, scroll the app row → More, and turn on OneDrive.
-              </li>
-              <li>Open OneDrive and check you can open <strong>{EXPORT_TARGET}</strong>. If not, ask your lead for access.</li>
+        {latest && !latest.confirmed && (
+          <Card className="p-4">
+            <h2 className="text-sm font-semibold">Now upload it to OneDrive</h2>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[var(--text-2)]">
+              <li>Open <strong>OneDrive</strong> and tap <strong>+</strong> → <strong>Upload</strong>.</li>
+              <li>Pick <strong className="break-words">{latest.filename}</strong> from Downloads.</li>
+              <li>Put it in <strong>{EXPORT_TARGET}</strong>.</li>
             </ol>
-          </details>
-          {lastExport && (
-            <p className="text-center text-xs text-[var(--text-3)]">
-              Last exported: <span className="font-mono">{lastExport}</span>
-            </p>
-          )}
-        </div>
+            <Button variant="primary" className="mt-3 w-full" onClick={() => confirmUploaded(latest)}>
+              I uploaded it
+            </Button>
+          </Card>
+        )}
 
-        <p className="px-2 text-center text-xs text-[var(--text-3)]">
-          The bundle is a single ZIP of your observations, notes and photos.
-          It stays on your device until you upload it.
-        </p>
+        {latest && clearable > 0 && (
+          <Card className="p-4">
+            <h2 className="text-sm font-semibold">Need more space?</h2>
+            <p className="mt-1 text-sm text-[var(--text-2)]">
+              Clear the {plural(clearable, 'photo')} you just exported. Your observations, notes,
+              counts and small previews stay, and you can keep adding.
+            </p>
+            <Button variant="secondary" className="mt-3 w-full" onClick={() => setConfirmClear(true)}>
+              Clear exported photos
+            </Button>
+          </Card>
+        )}
+
+        {history.length > 0 && (
+          <section>
+            <h2 className="mb-2 text-sm font-semibold">Exported and cleared</h2>
+            <ul className="flex flex-col gap-2">
+              {history.map((e) => (
+                <li key={e.part}>
+                  <Card className="px-4 py-3 text-sm">
+                    <p className="font-medium">Part {e.part} · {plural(e.photoCount, 'photo')}</p>
+                    <p className="break-words text-xs text-[var(--text-3)]">
+                      {formatDateTime(e.exportedAt)} · {e.filename}
+                    </p>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <details className="rounded-lg border border-[var(--border)] p-3 text-sm text-[var(--text-2)]">
+          <summary className="cursor-pointer font-medium">No signal, or don't see OneDrive?</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>
+              <strong>No signal:</strong> save the ZIP to the phone itself (iPhone: Save to Files → On My
+              iPhone; Android: Downloads). Upload it from the OneDrive app once you're back online.
+            </li>
+            <li>
+              <strong>First time:</strong> install OneDrive, sign in with your University of Utah account
+              and check you can open {EXPORT_TARGET}. If not, ask your lead for access.
+            </li>
+          </ul>
+        </details>
       </div>
+
+      <ClearPhotosSheet
+        open={confirmClear}
+        count={clearable}
+        filename={latest?.filename}
+        onClose={() => setConfirmClear(false)}
+        onClear={clear}
+      />
     </Page>
   )
 }

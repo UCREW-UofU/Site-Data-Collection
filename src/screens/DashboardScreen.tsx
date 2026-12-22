@@ -5,6 +5,7 @@ import { EXPORT_STATE_LABEL, needsExport } from '@/lib/exportStatus'
 import { formatDate, formatDateTime, plural } from '@/lib/format'
 import { Button, Card, EmptyState, IconButton } from '@/ui/kit'
 import { Page, TopBar } from '@/ui/nav'
+import { PhotoSpaceBanner } from '@/ui/PhotoSpace'
 import { Thumb } from '@/ui/Thumb'
 import { ExportIcon, PlusIcon, SettingsIcon } from '@/ui/icons'
 
@@ -23,6 +24,7 @@ export function DashboardScreen() {
     <Page topBar={<TopBar title={site?.name || site?.code || 'Site'} subtitle="Dashboard" back="/assessments" right={
       <Link to={`/sites/${siteId}/setup`} aria-label="Site settings"><IconButton><SettingsIcon /></IconButton></Link>
     } />}>
+      <PhotoSpaceBanner siteId={siteId} />
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
         <Button variant="primary" size="lg" onClick={() => navigate(`/sites/${siteId}/board`)}><PlusIcon width={20} height={20} /> Make observation</Button>
         <Button variant="secondary" size="lg" onClick={() => navigate(`/sites/${siteId}/export`)}><ExportIcon width={20} height={20} /> Export bundle</Button>

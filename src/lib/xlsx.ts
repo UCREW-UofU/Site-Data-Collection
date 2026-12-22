@@ -179,7 +179,7 @@ export async function buildIndexWorkbook(result: MergeResult): Promise<Blob> {
     ['Site', result.site?.name || result.site?.code || ''],
     ['Site code', result.site?.code || ''],
     ['Assessment date', result.site?.assessmentDate || ''],
-    ['Contributors', result.bundles.map((b) => b.person).join(', ')],
+    ['Contributors', [...new Set(result.bundles.map((b) => b.person))].join(', ')],
   ]
   for (const [label, value] of facts) {
     sum.mergeCells(r, 2, r, 5)

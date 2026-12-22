@@ -1,3 +1,4 @@
+import { isAndroid } from '@/lib/download'
 export const SCHEMA_VERSION = 2
 
 /** A site visit / assessment. */
@@ -16,9 +17,26 @@ export interface Site {
   facilityType?: FacilityType
   /** ISO time of the last successful export of this site's bundle. */
   lastExportedAt?: string
+  /** One entry per export part (see lib/exportParts). */
+  exports?: ExportRecord[]
   createdBy: string
   createdAt: string
   schemaVersion: number
+}
+
+/** One exported ZIP. Its photos can be cleared from the phone afterwards. */
+export interface ExportRecord {
+  part: number
+  filename: string
+  exportedAt: string
+  photoIds: string[]
+  photoCount: number
+  observationCount: number
+  bytes: number
+  /** Shared, or the student said they uploaded it. */
+  confirmed: boolean
+  /** Set once the full-size photos were removed from this phone. */
+  clearedAt?: string
 }
 
 /** A high-level equipment category — Cooling, Heating, Airside, … or a custom
@@ -69,8 +87,8 @@ export interface Photo {
   /** Denormalised for site-wide queries. */
   siteId: string
   systemId: string
-  /** Working-copy JPEG (downscaled). */
-  image: Blob
+  /** Working-copy JPEG (downscaled). null once exported and cleared; the thumb stays. */
+  image: Blob | null
   /** Full-res original, only when the user opts to keep it. */
   original: Blob | null
   /** Small JPEG, or null if the source could not be decoded. */
@@ -93,6 +111,8 @@ export interface AppSettings {
   deviceLabel: string
   activeSiteId: string | null
   keepOriginals: boolean
+  /** Also save camera photos to the phone itself (see lib/photoBackup). */
+  backupPhotos: boolean
   imageMaxEdge: number
   jpegQuality: number
 }
@@ -103,6 +123,9 @@ export const DEFAULT_SETTINGS: Omit<AppSettings, 'deviceId'> = {
   deviceLabel: '',
   activeSiteId: null,
   keepOriginals: false,
+  // Android only: silent there, and an installed Android app still shares Chrome's storage, so
+  // clearing Chrome's data would wipe it. On iPhone it costs a tap per save; opt in from Profile.
+  backupPhotos: isAndroid(),
   imageMaxEdge: 2400,
   jpegQuality: 0.8,
 }

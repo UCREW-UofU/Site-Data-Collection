@@ -11,6 +11,7 @@ import {
 import { parseBundle, type BundlePhoto, type ParsedBundle } from './bundle'
 import { buildIndexWorkbook } from './xlsx'
 import { observationText } from './equipment'
+import { missingParts } from './exportParts'
 
 export interface MergedPhoto {
   photo: BundlePhoto
@@ -57,6 +58,8 @@ export interface BundleSummary {
 export interface MergeResult {
   site: Site | null
   siteConflicts: string[]
+  /** Export parts the lead still needs to load. */
+  missing: string[]
   bundles: BundleSummary[]
   systems: System[]
   observations: MergedObservation[]
@@ -90,7 +93,36 @@ function unionSystems(bundles: ParsedBundle[]): Map<string, System> {
   return byName
 }
 
-export function mergeBundles(bundles: ParsedBundle[], rules: RenameRule[] = []): MergeResult {
+/** Fold one student's parts for a site into a single bundle: every part's photos, and each
+ *  observation once, in its newest version (all parts carry all observations). */
+export function combineParts(bundles: ParsedBundle[]): ParsedBundle[] {
+  const groups = new Map<string, ParsedBundle[]>()
+  for (const b of bundles) {
+    const key = `${b.manifest.device.id}|${b.manifest.site?.id ?? ''}`
+    groups.set(key, [...(groups.get(key) ?? []), b])
+  }
+  return [...groups.values()].map((group) => {
+    if (group.length === 1) return group[0]
+    const parts = [...group].sort((a, b) => a.manifest.exportedAt.localeCompare(b.manifest.exportedAt))
+    const latest = parts[parts.length - 1]
+    const byId = <T extends { id: string }>(pick: (b: ParsedBundle) => T[]) => [
+      ...new Map(parts.flatMap(pick).map((x) => [x.id, x])).values(),
+    ]
+    return {
+      sourceName: parts.map((p) => p.sourceName).join(' + '),
+      blobs: new Map(parts.flatMap((p) => [...p.blobs])),
+      manifest: {
+        ...latest.manifest,
+        systems: byId((b) => b.manifest.systems),
+        observations: byId((b) => b.manifest.observations),
+        photos: byId((b) => b.manifest.photos),
+      },
+    }
+  })
+}
+
+export function mergeBundles(loaded: ParsedBundle[], rules: RenameRule[] = []): MergeResult {
+  const bundles = combineParts(loaded)
   const systemsByName = unionSystems(bundles)
 
   const site = bundles[0]?.manifest.site ?? null
@@ -102,7 +134,7 @@ export function mergeBundles(bundles: ParsedBundle[], rules: RenameRule[] = []):
     ),
   ]
 
-  const bundleSummaries: BundleSummary[] = bundles.map((b) => ({
+  const bundleSummaries: BundleSummary[] = loaded.map((b) => ({
     name: b.sourceName,
     person: b.manifest.device.person || b.manifest.device.label,
     device: b.manifest.device.label,
@@ -290,6 +322,7 @@ export function mergeBundles(bundles: ParsedBundle[], rules: RenameRule[] = []):
   return {
     site,
     siteConflicts,
+    missing: missingParts(loaded.map((b) => b.manifest)),
     bundles: bundleSummaries,
     systems: [...systemsByName.values()].sort((a, b) => a.order - b.order),
     observations,
@@ -299,7 +332,7 @@ export function mergeBundles(bundles: ParsedBundle[], rules: RenameRule[] = []):
       photos: photos.length,
       observations: observations.length,
       systems: new Set(observations.map((o) => normalizeSystemName(o.system))).size,
-      bundles: bundles.length,
+      bundles: loaded.length,
     },
   }
 }
@@ -370,7 +403,7 @@ export async function buildOutputZip(
 }
 
 /** Add newly loaded bundles to the ones already loaded, keeping only the LATEST export per
- *  device + site. A student who exports twice (say a partial export, then the full one) would
+ *  device + site + part (different parts hold different photos, so all of them are kept). A student who exports twice (say a partial export, then the full one) would
  *  otherwise get every photo merged twice; the newer file already contains the older one's
  *  data (including deletions). Pure: returns the new list plus messages for the UI. */
 export function addBundles(
@@ -380,7 +413,7 @@ export function addBundles(
   const bundles = [...existing]
   const replaced: string[] = []
   const skipped: string[] = []
-  const keyOf = (b: ParsedBundle) => `${b.manifest.device.id}|${b.manifest.site?.id ?? ''}`
+  const keyOf = (b: ParsedBundle) => `${b.manifest.device.id}|${b.manifest.site?.id ?? ''}|${b.manifest.part ?? 1}`
   for (const { bundle, fileName } of incoming) {
     const i = bundles.findIndex((x) => keyOf(x) === keyOf(bundle))
     if (i < 0) {

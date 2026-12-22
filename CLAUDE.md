@@ -139,15 +139,37 @@ newer. Never hard-code root-relative asset paths — use `import.meta.env.BASE_U
 - Destination name lives in `src/lib/exportTarget.ts` (`EXPORT_TARGET` = "UCREW → Assessment file");
   use it in all UI copy. The app does NOT upload anywhere — students move the ZIP into that
   OneDrive/SharePoint location themselves (no Graph/app registration).
-- `ExportScreen` is two taps: **1. Prepare bundle** (build ZIP, hold blob in state) then step 2 from a
+- `ExportScreen` is two taps: **1. Prepare ZIP** (build ZIP, hold blob in state) then step 2 from a
   fresh tap. `navigator.share` needs transient user activation, so it can't run after a slow build.
 - Step 2 splits on `canShareZip()` (`src/lib/download.ts`): iPhone/iPad → `shareFile` (share sheet;
   `'shared'` marks the site exported, `'cancelled'` doesn't, `'failed'` falls back to download).
   Android (UA sniff) → `downloadFile` + "Now upload it to OneDrive" steps + **I uploaded it** button
   that marks exported. Reason: Chromium `canShare()` says true for files but `share()` rejects `.zip`.
-- Merge keeps only the LATEST export per `device.id|site.id` (`addBundles` in `src/lib/merge.ts`);
+- Merge keeps only the LATEST export per `device.id|site.id|part` (`addBundles` in `src/lib/merge.ts`);
   re-exports used to duplicate photos. Older/same-time files are skipped with a message.
 - "Export to lead" was renamed "Export bundle" everywhere.
 - Export ZIP is named `<first name> - <site name>.zip` (`exportZipName` in `src/lib/filenames.ts`; first
   word of Profile name, falling back to the device label). Merge accepts any `.zip`. `navigator.share`
   is called with `files` only — a `title`/`text` makes iOS save an extra `.txt` next to the ZIP.
+
+## Export parts, clearing, photo space, backup (Dec 22 2026)
+
+- `Site.exports: ExportRecord[]` (`src/lib/exportParts.ts`). `nextPart` only moves on after a part is
+  **cleared**; before that a re-export reuses the part number + file name and replaces the old one.
+  Part 2+ files are named `… (part N).zip` so they can't overwrite part 1 in OneDrive.
+- `clearExportedPhotos` sets `Photo.image`/`original` to null **only for photo ids in that confirmed
+  ZIP**; `thumb`, observations, notes and counts stay. So `Photo.image` can be null: always handle it.
+  Clearing is never automatic: a completed share sheet does not prove the upload arrived.
+- A bundle holds every observation but only photos still on the phone. `combineParts` (merge.ts) folds
+  a student's parts together: newest version of each observation, union of photos. `missingParts` warns
+  the lead. Leads must merge with a current app version; older ones would keep only the newest part.
+- Two alerts at 90% (`src/lib/photoSpace.ts`): one assessment (300 MB, because the ZIP is built in memory
+  on old phones) → Export; whole phone (1 GB, or browser quota if closer) → `/storage`, which lists
+  assessments oldest first. A site is clearable there only if every full photo still on the phone is in
+  its confirmed export. Nothing is deleted without a tap. Both limits are judgement calls.
+- Install: `src/lib/install.ts` + `InstallCard` on Landing (phones, until installed). iPhone Home Screen
+  apps have **separate storage from Safari** (nothing carries over); Android installs **share Chrome's
+  storage**, so clearing Chrome's data wipes the app too.
+- `settings.backupPhotos` (default on for Android, off for iPhone; `src/lib/photoBackup.ts`): Android auto-downloads each camera
+  photo; iPhone opens the share sheet on Save (web pages can't write to Photos silently). Must be called
+  before the first await in the tap handler. Uploaded photos are skipped (already in the library).

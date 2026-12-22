@@ -6,6 +6,7 @@ import { createSystem, ensureDefaultSystems } from '@/db/repo'
 import { plural } from '@/lib/format'
 import { Banner, Button, Card, EmptyState, IconButton, TextField } from '@/ui/kit'
 import { Page, TopBar } from '@/ui/nav'
+import { PhotoSpaceBanner } from '@/ui/PhotoSpace'
 import { Sheet } from '@/ui/Sheet'
 import { AlertIcon, ChevronRightIcon, PlusIcon, SettingsIcon, TagIcon } from '@/ui/icons'
 
@@ -45,6 +46,7 @@ export function SystemsBoardScreen() {
         />
       }
     >
+      <PhotoSpaceBanner siteId={siteId} />
       {!settings.personName && (
         <Banner tone="warn">
           <AlertIcon width={18} height={18} className="mt-0.5 shrink-0" />
